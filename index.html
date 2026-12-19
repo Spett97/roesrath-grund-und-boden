@@ -650,11 +650,12 @@ function botStep(){botT=null;if(!S||busy||screen||T||S.phase==='over')return;
 function schedBot(ms){if(botT)clearTimeout(botT);botT=setTimeout(botStep,Math.max(300,ms||(S&&S.phase==='auction'?650:1100)))}
 /* ---------- Layout ---------- */
 function layout(){
- const vv=window.visualViewport,vw=Math.round(Math.min(innerWidth,document.documentElement.clientWidth||innerWidth,vv?vv.width:innerWidth)),vh=Math.round(Math.min(innerHeight,document.documentElement.clientHeight||innerHeight,vv?vv.height:innerHeight)),pad=Math.max(6,Math.min(vw,vh)*.008);
+ const typing=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);if(typing&&G.vw){var vw=G.vw,vh=G.vh}else{var vw=Math.round(Math.min(innerWidth,document.documentElement.clientWidth||innerWidth)),vh=Math.round(Math.min(innerHeight,document.documentElement.clientHeight||innerHeight))}
+ const pad=Math.max(6,Math.min(vw,vh)*.008);
  const BW=Math.floor(vw-2*pad),BH=Math.floor(vh-2*pad),u=Math.min(BW,BH)/12,d=u*1.5;
  const uw=(BW-2*d)/9,uh=(BH-2*d)/9,cw=BW-2*d,ch=BH-2*d;
  const h=u*1.95,gap=u*.14;
- G={BW,BH,u,d,uw,uh,cw,ch,h,gap,L:(vw-BW)/2,T:(vh-BH)/2};
+ G={BW,BH,u,d,uw,uh,cw,ch,h,gap,vw,vh,L:(vw-BW)/2,T:(vh-BH)/2};
  const bd=$('board');Object.assign(bd.style,{left:G.L+'px',top:G.T+'px',width:BW+'px',height:BH+'px'});
  document.documentElement.style.setProperty('--u',u+'px');bd.classList.toggle('tight',u<74);
 }
@@ -899,9 +900,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const n=e.target.dataset.name;if(n!=null)setup.names[+n]=e.target.value});
 $('ov').addEventListener('click',e=>{if(e.target===$('ov')&&screen!=='start'&&screen!=='confirmnew'&&screen!=='confirmbank'&&!T){screen=S?null:'start';pop=null;dashP=null;overlay()}});
-let rz,lastWH='';function relayout(){clearTimeout(rz);rz=setTimeout(()=>{const wh=innerWidth+'x'+innerHeight;if(busy){relayout();return}lastWH=wh;render()},80)}
+let rz,lastWH='';function typingNow(){return document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)}
+function relayout(){if(typingNow())return;clearTimeout(rz);rz=setTimeout(()=>{if(typingNow())return;const wh=innerWidth+'x'+innerHeight;if(busy){relayout();return}lastWH=wh;render()},80)}
 addEventListener('resize',relayout);addEventListener('orientationchange',()=>{relayout();setTimeout(relayout,400)});
-if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
+document.addEventListener('focusout',()=>setTimeout(relayout,350));
 addEventListener('pageshow',relayout);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')relayout()});
 [150,500,1200,2500,3200].forEach(t=>setTimeout(()=>{if(innerWidth+'x'+innerHeight!==lastWH)relayout()},t));
 try{new ResizeObserver(()=>relayout()).observe(document.documentElement)}catch(e){}
