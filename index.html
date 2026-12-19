@@ -202,7 +202,7 @@ button:focus-visible{outline:3px solid #1f2630;outline-offset:2px}
 .nl{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:14px;color:var(--mute);margin-top:8px}
 .nl input{width:100%!important;font-size:22px!important}
 .mini2 button{min-height:40px;min-width:0;font-size:15px;padding:0 12px}
-@media (max-width:1100px) and (max-height:1100px),(max-width:800px){.cell:not(.corner) .sb{display:none}}
+#board.tight .cell:not(.corner) .sb{display:none}
 .pc.narrow .r1{flex-wrap:wrap;row-gap:2px}
 .pc.narrow .r1 .car{display:none}
 .pc.narrow .r1 .n{flex:1 0 100%;order:-2}
@@ -229,6 +229,8 @@ html.dark .ov{background:#05080dcc}
 html.dark .stk b{color:#2f3640}
 html.dark .claim,html.dark .ab button{background:color-mix(in srgb,var(--c) 28%,#182030);color:#eef2f8}
 html.dark .ab button.lv{background:#263044}
+.deeds.tiny{gap:2px}.tq{width:calc(var(--u)*.28);height:calc(var(--u)*.28);border-radius:3px;background:var(--g);border:1.5px solid #2f3640;font-size:calc(var(--u)*.17);font-weight:900;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-shadow:0 1px 1px #0008}.tq.mo{opacity:.4}
+.mc{font-size:max(9px,calc(var(--u)*.12))!important}
 .help{font-size:15px;line-height:1.45}
 .help li{margin:4px 0}
 </style>
@@ -237,7 +239,8 @@ html.dark .ab button.lv{background:#263044}
 <div id="splash" style="position:fixed;inset:0;z-index:60;background:#fbf3e4;display:flex;align-items:center;justify-content:center;transition:opacity .6s"><img src="splash.jpg" alt="Rösropoly – Rösrath Edition" style="max-width:100%;max-height:100%;object-fit:contain"></div>
 <script>(function(){var s=document.getElementById("splash");function hide(){if(!s)return;s.style.opacity="0";setTimeout(function(){s&&s.remove();s=null},650)}setTimeout(hide,2600);s.addEventListener("click",hide)})();</script>
 <div id="board"></div>
-<div id="err" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#3a1f26;border:1px solid #a35;border-radius:14px;padding:12px 16px;color:#fde;font:15px Outfit,system-ui,sans-serif">Es ist ein Fehler aufgetreten. <button onclick="try{localStorage.removeItem('roesrath-gb-v1')}catch(e){}location.reload()" style="margin-left:10px;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#10151f;font-weight:800">Spiel neu starten</button></div>
+<div id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:40"></div>
+<div id="err" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#3a1f26;border:1px solid #a35;border-radius:14px;padding:12px 16px;color:#fde;font:15px Outfit,system-ui,sans-serif">Es ist ein Fehler aufgetreten. <button onclick="try{localStorage.removeItem('roesrath-gb-v1');localStorage.removeItem('roesrath-gb-v1-bak')}catch(e){}location.reload()" style="margin-left:10px;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#10151f;font-weight:800">Spiel neu starten</button></div>
 <script>addEventListener("error",function(){var e=document.getElementById("err");if(e)e.style.display="block"});</script>
 
 
@@ -481,7 +484,7 @@ function land(p,dblRent){
   const o=S.own[i];
   if(o===undefined){S.phase='buy';S.buyI=i;save();return render()}
   if(o!==p){
-   if(S.mort[i])log(`${esc(plain(f.name))} ist beliehen – keine Miete.`);
+   if(S.mort[i]){log(`${esc(plain(f.name))} ist beliehen – keine Miete.`);lastExpire={o,mort:true}}
    else if(!S.out[o]){let r=rentOf(i,S.dice[0]+S.dice[1]);if(dblRent)r*=2;S.rentDue={p,o,amt:r,i};log(`${nm(p)} landet auf ${esc(plain(f.name))}.`)}
   }
  }else if(f.t==='park'){if(S.pot>0){const g=S.pot;S.cash[p]+=g;S.pot=0;log(`${nm(p)} kassiert den McDonald’s-Topf: +${fmt(g)}!`)}else log(`${nm(p)} macht Pause bei McDonald’s – der Topf ist leer.`)}
@@ -545,12 +548,12 @@ function bankrupt(){if(S.phase!=='debt')return;const d=S.debts[0],p=d.p,to=(d.to
 
 function rentAct(who,kind){// kind: claim (owner) | pay (payer)
  if(!S||S.out[who])return;
- if(busy||['rolling','moving','card'].includes(S.phase)){pendClaim={who,kind};toast(who,'Gemerkt – wird gleich kassiert','#3c4450');return}
+ if(busy||['rolling','moving','card'].includes(S.phase)){const d0=S.rentDue;if(d0&&((kind==='claim'&&d0.o===who)||(kind==='pay'&&d0.p===who))){pendClaim={who,kind};toast(who,'Gemerkt – wird gleich kassiert','#3c4450')}else toast(who,lastExpire&&lastExpire.o===who?'Zu spät – es wurde schon gewürfelt':'Gerade ist keine Miete offen','#a8461f');return}
  if(!['roll','end','buy','debt'].includes(S.phase)){toast(who,'Gerade nicht möglich','#a8461f');return}
  const d=S.rentDue;
  if(!d||S.out[d.p]||S.out[d.o]||(kind==='claim'&&d.o!==who)||(kind==='pay'&&d.p!==who)){
   if(d&&(S.out[d.p]||S.out[d.o]))S.rentDue=null;
-  toast(who,lastExpire&&lastExpire.o===who?'Zu spät – es wurde schon gewürfelt':'Gerade ist keine Miete offen','#a8461f');lastExpire=null;save();return render()}
+  const late=lastExpire&&lastExpire.o===who,mo=late&&lastExpire.mort;if(late)lastExpire=null;save();render();toast(who,mo?'Beliehen – keine Miete':late?'Zu spät – es wurde schon gewürfelt':'Gerade ist keine Miete offen','#a8461f');return}
  S.rentDue=null;const prev=S.phase,b0=S.cash[d.p],o0=S.cash[d.o];const paid=charge(d.p,d.o,d.amt);
  if(paid&&(b0-S.cash[d.p]!==d.amt||S.cash[d.o]-o0!==d.amt))toast(d.o,'Fehler bei der Buchung – bitte melden','#a8461f');
  log(paid?(kind==='claim'?`${nm(d.o)} kassiert ${fmt(d.amt)} Miete von ${nm(d.p)}.`:`${nm(d.p)} zahlt ${fmt(d.amt)} Miete an ${nm(d.o)}.`):`Schuld offen: ${nm(d.p)} muss ${fmt(d.amt)} Miete an ${nm(d.o)} zahlen.`);
@@ -606,10 +609,10 @@ function snd(kind,big){if(!pref.sound)return;const c=ac();if(!c)return;const t=c
  if(kind==='cash'){noise(c,t,.05,.5,2500);tone(c,big?1320:1180,t+.04,.9,'triangle',.22);tone(c,big?2640:2360,t+.04,.6,'sine',.1);tone(c,big?1760:1568,t+.12,1,'triangle',.18);if(big)tone(c,2093,t+.22,1,'triangle',.15)}
  else if(kind==='minus'){tone(c,180,t,.25,'sine',.25);tone(c,120,t+.08,.3,'sine',.2)}
  else if(kind==='dice'){[0,.09,.2,.33,.42].forEach((d,i)=>noise(c,t+d,.05,.6-i*.08,1400+Math.random()*1200))}}
-function centerEl(){return $('center')}
+function centerEl(){return $('fx')}
 function floatAt(p,txt,col){const el=centerEl();if(!el||!S)return;const[x,y]=seatXY(S.seat[p]);const f=document.createElement('div');f.className='money-fx';f.textContent=txt;f.style.color=col;
- const off={b:[0,-1],t:[0,1],l:[1,0],r:[-1,0]}[S.seat[p]],d=G.h*.9;f.style.left=(x+off[0]*d)+'px';f.style.top=(y+off[1]*d)+'px';f.style.setProperty('--r',ANG[S.seat[p]]+'deg');el.appendChild(f);setTimeout(()=>f.remove(),2300)}
-function toast(p,txt,col){if(!S||!G.h)return;floatAt(p,txt,col||'#3c4450');const f=centerEl()&&centerEl().lastChild;if(f)f.classList.add('toast')}
+ const off={b:[0,-1],t:[0,1],l:[1,0],r:[-1,0]}[S.seat[p]],d=G.h*.9;f.style.left=(G.L+G.d+x+off[0]*d)+'px';f.style.top=(G.T+G.d+y+off[1]*d)+'px';f.style.setProperty('--r',ANG[S.seat[p]]+'deg');el.appendChild(f);setTimeout(()=>f.remove(),2300)}
+function toast(p,txt,col){if(!S||!G.h)return;floatAt(p,txt,col||'#3c4450');const f=centerEl()&&centerEl().lastChild;if(f){f.classList.add('toast');f.style.top=(parseFloat(f.style.top)+({b:-1,t:1,l:0,r:0}[S.seat[p]])*G.u*.9)+'px';f.style.left=(parseFloat(f.style.left)+({b:0,t:0,l:1,r:-1}[S.seat[p]])*G.u*.9)+'px'}}
 function moneyFx(){if(!S)return;if(!prevCash||prevCash.length!==S.n){prevCash=S.cash.slice();prevPot=S.pot||0;return}
  let plus=0,minus=0;for(let p=0;p<S.n;p++){const d=S.cash[p]-prevCash[p];if(!d)continue;floatAt(p,(d>0?'+':'−')+fmt(Math.abs(d)),d>0?'#2f8a4a':'#c0392b');const c=$('cash'+p);if(c){c.classList.remove('flash-p','flash-m');void c.offsetWidth;c.classList.add(d>0?'flash-p':'flash-m')}if(d>0)plus=Math.max(plus,d);else minus++}
  const dp=(S.pot||0)-prevPot;if(dp){const el=$('pot');if(el){el.classList.remove('flash-p','flash-m');void el.offsetWidth;el.classList.add(dp>0?'flash-m':'flash-p')}}
@@ -650,7 +653,7 @@ function layout(){
  const h=u*1.95,gap=u*.14;
  G={BW,BH,u,d,uw,uh,cw,ch,h,gap,L:(vw-BW)/2,T:(vh-BH)/2};
  const bd=$('board');Object.assign(bd.style,{left:G.L+'px',top:G.T+'px',width:BW+'px',height:BH+'px'});
- document.documentElement.style.setProperty('--u',u+'px');
+ document.documentElement.style.setProperty('--u',u+'px');bd.classList.toggle('tight',u<74);
 }
 function rect(i){const{BW,BH,uw,uh,d}=G,s=Math.floor(i/10),k=i%10;
  if(s===0)return k?{x:BW-d-k*uw,y:BH-d,w:uw,h:d,r:0}:{x:BW-d,y:BH-d,w:d,h:d,r:0,c:1};
@@ -683,8 +686,9 @@ function seatXY(s){const{cw,ch,h,gap}=G;return{b:[cw/2,ch-h/2-gap],t:[cw/2,h/2+g
 function cardLen(s){const{cw,ch,h,gap}=G;return (s==='b'||s==='t'?cw:ch)-2*h-2*gap}
 function chips(p){const ids=Object.keys(S.own).map(Number).filter(i=>S.own[i]===p).sort((x,y)=>x-y);
  if(!ids.length)return '<div class="deeds"><em>Noch keine Straßen</em></div>';
- const big=ids.length<=Math.floor(cardLen(S.seat[p])/(G.u*.7));
- return `<div class="deeds ${big?'':'sm'}">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8',nm=plain(f.name).replace(/^(Halt |Bahnhof |Schloss |Burghaus |Haus |Rösrath-)/,'');return `<span class="mc${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}"><i></i>${esc(nm.slice(0,7))}${h?`<b>${h===5?'MFH':'⌂'.repeat(h)}</b>`:''}</span>`}).join('')}</div>`}
+ const perRow=Math.max(1,Math.floor((cardLen(S.seat[p])-G.u*.3)/(G.u*.68))),big=ids.length<=perRow*2;
+ if(!big)return `<div class="deeds tiny">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8';return `<span class="tq${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}">${h?(h===5?'M':h):''}</span>`}).join('')}</div>`;
+ return `<div class="deeds">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8',nm=plain(f.name).replace(/^(Halt |Bahnhof |Schloss |Burghaus |Haus |Rösrath-)/,'');return `<span class="mc${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}"><i></i>${esc(nm.slice(0,7))}${h?`<b>${h===5?'MFH':'⌂'.repeat(h)}</b>`:''}</span>`}).join('')}</div>`}
 function chipsOld(p){return `<div class="chips">${[1,2,3,4,5,6,7,8].map(g=>`<span>${grp(g).map(i=>`<i style="${S.own[i]===p?'background:'+GC[g]:''}"></i>`).join('')}</span>`).join('')}<span>${RAILS.map(i=>`<i style="${S.own[i]===p?'background:#d8dee8':''}"></i>`).join('')}</span></div>`}
 function pcard(p){const[x,y]=seatXY(S.seat[p]),on=p===active()&&S.phase!=='over';
  const tags=[];if(S.jail[p])tags.push('<b>in der Wache</b>');if(S.free[p])tags.push(`Freifahrtschein ×${S.free[p]}`);if(S.out[p])tags.push('<b>pleite</b>');
@@ -734,7 +738,7 @@ function render(){
  requestAnimationFrame(()=>toks.forEach(t=>t.style.transition=''));
  overlay();
  moneyFx();flushClaim();
- if(S&&S.bot&&S.bot.some(Boolean)&&!busy)schedBot();
+ if(S&&S.bot&&S.bot.some(Boolean)&&!busy)schedBot(S.rentDue&&isBot(S.rentDue.o)&&!S.rentDue.botTried?400:undefined);
 }
 
 /* ---------- Overlays ---------- */
@@ -744,6 +748,7 @@ function overlay(){
  if(screen==='start')return showStart();
  if(screen==='menu')return showMenu();
  if(screen==='help')return showHelp();
+ if(screen==='confirmbank')return showOv(`<h2>Wirklich aufgeben?</h2><p>${nm(S.debts[0]?S.debts[0].p:S.cur)} scheidet aus. Das kann nicht rückgängig gemacht werden.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="close">Abbrechen</button><button class="b r" data-a="bankyes">Ja, pleite</button></div>`,rot(active()));
  if(screen==='confirmnew')return showOv(`<h2>Spiel neu starten?</h2><p>Die laufende Partie wird dabei gelöscht.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="menu">Abbrechen</button><button class="b r" data-a="newyes">Ja, neu starten</button></div>`,S?rot(active()):0);
  if(T)return showTrade();
  if(pop!=null)return showProp(pop);
@@ -860,7 +865,7 @@ document.addEventListener('click',e=>{
   case 'menu':if(!S){screen='start';return overlay()}screen='menu';return overlay();
   case 'close':screen=null;pop=null;if(dashP!=null&&pop==null){}dashP=null;return overlay();
   case 'new':screen='confirmnew';return overlay();
-  case 'newyes':S=null;try{localStorage.removeItem(KEY)}catch(e){}screen='start';pop=null;T=null;return render();
+  case 'newyes':S=null;try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-bak')}catch(e){}screen='start';pop=null;T=null;return render();
   case 'toggleflat':S.flat=!S.flat;screen=null;save();return render();
   case 'roll':return doRoll();
   case 'buy':return buy();
@@ -872,7 +877,8 @@ document.addEventListener('click',e=>{
   case 'payjail':return payJail();
   case 'free':return useFree();
   case 'paydebt':return payDebt();
-  case 'bankrupt':return bankrupt();
+  case 'bankrupt':if(S.phase==='debt'&&isBot(S.debts[0].p))return bankrupt();screen='confirmbank';return overlay();
+  case 'bankyes':screen=null;hideOv();return bankrupt();
   case 'build':case 'sell':case 'mort':case 'unmort':act(a,i);return;
   case 'trade':return openTrade();
   case 'bid':e.stopPropagation();return bid(+el.dataset.p,+el.dataset.v);
@@ -888,7 +894,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('input',e=>{const n=e.target.dataset.name;if(n!=null)setup.names[+n]=e.target.value});
-$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&screen!=='start'&&screen!=='confirmnew'&&!T){screen=null;pop=null;dashP=null;overlay()}});
+$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&screen!=='start'&&screen!=='confirmnew'&&screen!=='confirmbank'&&!T){screen=S?null:'start';pop=null;dashP=null;overlay()}});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!busy)render()},120)});
 
 function resumeIfNeeded(){
