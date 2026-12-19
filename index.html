@@ -270,7 +270,7 @@ const F=[
  {t:'tax',name:'Grund'+SH+'steuer',amt:200},
  {t:'rail',name:'Bahnhof Rösrath',sub:'RB 25',price:200},
  st('Ram'+SH+'brücken','Ortsteil',2,100),
- {t:'tick',name:'Rösrath-Ticker'},
+ {t:'tick',name:'Dorf'+SH+'geflüster'},
  st('Bleifeld','Ortsteil',2,100),
  st('Dur'+SH+'busch','Ortsteil',2,120),
  {t:'jail',name:'Polizei'+SH+'wache',sub:'Untereschbach · nur zu Besuch'},
@@ -285,7 +285,7 @@ const F=[
  st('Scharren'+SH+'broich','Rösrath-',4,200),
  {t:'park',name:'McDonald’s',sub:'Pause – Burger essen'},
  st('Haus Venauen','Rösrath',5,220),
- {t:'tick',name:'Rösrath-Ticker'},
+ {t:'tick',name:'Dorf'+SH+'geflüster'},
  st('Volberg','Hoffnungsthal',5,220),
  st('Königs'+SH+'forst','Waldrand',5,240),
  {t:'rail',name:'Halt Stümpen',sub:'RB 25',price:200},
@@ -299,7 +299,7 @@ const F=[
  {t:'nach',name:'Nach'+SH+'bar'+SH+'schaft'},
  {t:'util',name:'Wasser'+SH+'werk',sub:'an der Sülz',price:150},
  {t:'rail',name:'A3-An'+SH+'schluss',sub:'Scharrenbroich',price:200},
- {t:'tick',name:'Rösrath-Ticker'},
+ {t:'tick',name:'Dorf'+SH+'geflüster'},
  st('Lüg'+SH+'hausen','Rösrath-',8,350),
  {t:'tax',name:'Kanal'+SH+'gebühr',amt:100},
  st('Menz'+SH+'lingen','Rösrath-',8,400),
@@ -463,7 +463,7 @@ function afterRoll(){const p=S.cur,[a,b]=S.dice,sum=a+b,dbl=a===b;
  if(S.jail[p]){
   if(dbl){S.jail[p]=0;S.again=false;log(`${nm(p)} würfelt einen Pasch und ist frei.`);return move(p,sum)}
   if(S.jail[p]>=3){S.jail[p]=0;S.again=false;log(`${nm(p)}: dritter Versuch ohne Pasch – 50 € zahlen und losfahren.`);if(S.cash[p]>=50){S.cash[p]-=50;S.pot=(S.pot||0)+50;return move(p,sum)}charge(p,-1,50);S.pendMove={p,sum};return settle()}
-  S.jail[p]++;S.again=false;setLock();log(`${nm(p)}: kein Pasch, bleibt weiter in der Wache.`);return settle();
+  S.jail[p]++;S.again=false;log(`${nm(p)}: kein Pasch – noch ${4-S.jail[p]} Versuch${4-S.jail[p]>1?'e':''}.`);S.resume='roll';return settle();
  }
  if(dbl){S.dbl++;if(S.dbl>=3){log(`${nm(p)}: dritter Pasch in Folge – ab in die Polizeiwache Untereschbach!`);toJail(p);return settle()}}
  S.again=dbl;move(p,sum);
@@ -529,7 +529,7 @@ function aucCheck(){const a=S.auc,f=F[a.i];
 function aucDone(){S.auc=null;if(S.aq&&S.aq.length){const i=S.aq.shift();return startAuction(i)}settle()}
 function endTurn(){if(S.phase!=='end'||busy)return;const p=S.cur;if(S.again&&!S.jail[p]&&!S.out[p])return;
  let c=S.cur;do{c=(c+1)%S.n}while(S.out[c]);S.cur=c;S.dbl=0;S.again=false;S.phase='roll';save();render()}
-function payJail(){const p=S.cur;if(S.phase!=='roll'||!S.jail[p]||S.jail[p]>=3||S.cash[p]<50)return;S.cash[p]-=50;S.pot=(S.pot||0)+50;S.jail[p]=0;log(`${nm(p)} zahlt 50 € in den McDonald’s-Topf und darf weiter.`);save();render()}
+function payJail(){const p=S.cur;if(S.phase!=='roll'||!S.jail[p]||S.cash[p]<50)return;S.cash[p]-=50;S.pot=(S.pot||0)+50;S.jail[p]=0;log(`${nm(p)} zahlt 50 € in den McDonald’s-Topf und darf weiter.`);save();render()}
 function retFree(p,n){S.fc=S.fc||[];for(let j=0;j<n;j++){const x=S.fc.findIndex(c=>c[0]===p);if(x<0)return;const[,d,k]=S.fc.splice(x,1)[0];S.deck[d].push(k)}}
 function useFree(){const p=S.cur;if(S.phase!=='roll'||!S.jail[p]||!S.free[p])return;S.free[p]--;S.jail[p]=0;retFree(p,1);log(`${nm(p)} nutzt den Freifahrtschein.`);save();render()}
 function payDebt(){if(S.phase!=='debt')return;const d=S.debts[0];if(S.cash[d.p]<d.amt)return;
@@ -640,7 +640,7 @@ function botStep(){botT=null;if(!S||busy||screen||T||S.phase==='over')return;
   const mo=own.find(i=>canMort(i,p));if(mo!=null)return act('mort',mo);return bankrupt()}
  if(S.phase==='card')return cardOk();
  if(S.phase==='buy'){const f=F[S.buyI],v=botValue(p,S.buyI);if(S.cash[p]>=f.price&&(S.cash[p]-f.price>=200||v>f.price*1.3))return buy();return skip()}
- if(S.phase==='roll'){if(S.jail[p]){const early=Object.keys(S.own).length<14;if(S.free[p])return useFree();if(early&&S.jail[p]<3&&S.cash[p]>=250)return payJail()}if(locked()){schedBot(lockUntil-Date.now()+200);return}return doRoll()}
+ if(S.phase==='roll'){if(S.jail[p]){const early=Object.keys(S.own).length<14;if(S.free[p])return useFree();if(early&&S.jail[p]===1&&S.cash[p]>=250)return payJail()}if(locked()){schedBot(lockUntil-Date.now()+200);return}return doRoll()}
  if(S.phase==='end'){
   const own=Object.keys(S.own).map(Number).filter(i=>S.own[i]===p);
   const um=own.find(i=>S.mort[i]&&canUnmort(i,p)&&S.cash[p]-unm(F[i].price)>500);if(um!=null)return act('unmort',um);
@@ -710,16 +710,16 @@ function rollBtn(lab,dis){const l=locked(),rest=Math.max(0,lockUntil-Date.now())
 function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:null;
  let mid='',btn='',head=`<div><div class="who"><span>${nm(p)}</span> ${ph==='debt'?'muss zahlen':ph==='over'?'':'ist dran'}</div><div class="sub">${S.jail[p]&&ph==='roll'?`In der Polizeiwache – Versuch ${S.jail[p]} von 3`:fmt(S.cash[p])+' Guthaben'}</div></div>`;
  const stack=(d,lab)=>`<div class="stk stk-${d}" aria-hidden="true"><i></i><i></i><b>${lab}</b></div>`;
- const dice=`<div class="dicerow">${stack('tick','Rösrath-<br>Ticker')}<div id="dice">${S.dice[0]?die(S.dice[0])+die(S.dice[1]):die(0,'blank')+die(0,'blank')}</div>${stack('nach','Nachbar-<br>schaft')}</div>`;
+ const dice=`<div class="dicerow">${stack('tick','Dorf-<br>geflüster')}<div id="dice">${S.dice[0]?die(S.dice[0])+die(S.dice[1]):die(0,'blank')+die(0,'blank')}</div>${stack('nach','Nachbar-<br>schaft')}</div>`;
  const msg=`<div class="msg">${S.log.map(l=>`<div>${l}</div>`).join('')}</div>`;
  const trade=S.out[p]?'':`<button class="b s" data-a="trade">Handeln</button>`;
  if(ph==='over'){head=`<div><div class="who"><span>${nm(S.winner)}</span> gewinnt!</div><div class="sub">Alle anderen sind pleite.</div></div>`;btn=`<button class="b w" data-a="menu">Neues Spiel</button>`;mid=dice}
- else if(ph==='roll'&&S.jail[p]){mid=dice+msg;btn=rollBtn('Pasch versuchen',false)+`${S.jail[p]<3?`<button class="b s" data-a="payjail" ${S.cash[p]<50?'disabled':''}>50 € zahlen</button>`:''}${S.free[p]?'<button class="b s" data-a="free">Freifahrtschein</button>':''}`+trade}
+ else if(ph==='roll'&&S.jail[p]){mid=dice+msg;btn=rollBtn('Pasch versuchen',false)+`<button class="b s" data-a="payjail" ${S.cash[p]<50?'disabled':''}>50 € zahlen</button>${S.free[p]?'<button class="b s" data-a="free">Freifahrtschein</button>':''}`+trade}
  else if(ph==='roll'||ph==='rolling'||ph==='moving'){mid=dice+msg;btn=rollBtn('Würfeln',ph!=='roll'||busy)+(ph==='roll'?trade:'')}
  else if(ph==='auction'){const a=S.auc,g=F[a.i];head=`<div><div class="who">Versteigerung</div><div class="sub">Alle bieten an ihrer eigenen Spielerkarte</div></div>`;mid=`<div class="mini"><i style="background:${g.t==='st'?GC[g.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${g.name}</b><br>Kaufpreis ${fmt(g.price)}</div></div><div class="who" style="font-size:calc(var(--u)*.42)">${a.lead>=0?`${fmt(a.bid)} <span style="color:${PC[a.lead]};font-size:.6em">${nm(a.lead)}</span>`:'Noch kein Gebot – Start bei '+fmt(a.min||minBid(a.i))}</div><div class="msg">Wer nicht mehr mitbieten will, tippt „Raus“. Bleibt nur der Höchstbietende übrig, bekommt er den Zuschlag.</div>`;btn=`<button class="b s" data-a="info" data-i="${a.i}">Details</button>`}
  else if(ph==='buy'){const ok=S.cash[p]>=f.price;mid=`<div class="mini"><i style="background:${f.t==='st'?GC[f.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${f.name}</b><br>${esc(f.sub||'')}</div><b>${fmt(f.price)}</b></div>`+(ok?msg:`<div class="msg">Zu wenig Geld. Tippe eigene Grundstücke an, um sie zu beleihen – oder verzichte.</div>`);
   btn=`<button class="b" data-a="buy" ${ok?'':'disabled'}>Kaufen</button><button class="b s" data-a="skip">Nicht kaufen – versteigern</button><button class="b s" data-a="info" data-i="${S.buyI}">Details</button>`}
- else if(ph==='card'){const[t]=(S.card.d==='tick'?TICK:NACH)[S.card.k];mid=`<div class="cardtxt flip c-${S.card.d}"><small>${S.card.d==='tick'?'Rösrath-Ticker':'Nachbarschaft'}</small>${esc(t)}</div>`;btn=`<button class="b" data-a="card">OK</button>`}
+ else if(ph==='card'){const[t]=(S.card.d==='tick'?TICK:NACH)[S.card.k];mid=`<div class="cardtxt flip c-${S.card.d}"><small>${S.card.d==='tick'?'Dorfgeflüster':'Nachbarschaft'}</small>${esc(t)}</div>`;btn=`<button class="b" data-a="card">OK</button>`}
  else if(ph==='end'){mid=dice+msg;btn=(S.again&&!S.jail[p]&&!S.out[p])?rollBtn('Pasch! Nochmal würfeln',false):`<button class="b" data-a="end">Zug beenden</button>`;btn+=`<button class="b s" data-a="payrent">Miete zahlen</button>`+trade}
  else if(ph==='debt'){const d=S.debts[0];mid=`<div class="msg"><div>Offen: <b>${fmt(d.amt)}</b> an ${d.to>=0?nm(d.to):'die Stadt'}. Tippe deine Grundstücke an, um Gebäude zu verkaufen oder zu beleihen.</div></div>`+msg;
   btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button><button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
