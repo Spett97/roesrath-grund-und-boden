@@ -240,8 +240,8 @@ html.dark .ab button.lv{background:#263044}
 <script>(function(){var s=document.getElementById("splash"),b=document.getElementById("ldbar"),t=document.getElementById("ldtxt"),p=0,msgs=["Rösrath wird geladen …","Straßen werden vermessen …","Fertighäuser werden aufgestellt …","Geldsäcke werden gefüllt …","Los geht’s!"];var iv=setInterval(function(){p=Math.min(100,p+4+Math.random()*9);if(b)b.style.width=p+"%";if(t)t.textContent=msgs[Math.min(4,Math.floor(p/25))];if(p>=100){clearInterval(iv);setTimeout(hide,350)}},120);function hide(){clearInterval(iv);if(!s)return;s.style.opacity="0";setTimeout(function(){s&&s.remove();s=null;window.dispatchEvent(new Event("resize"))},650)}s.addEventListener("click",hide)})();</script>
 <div id="board"></div>
 <div id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:40"></div>
-<div id="err" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#3a1f26;border:1px solid #a35;border-radius:14px;padding:12px 16px;color:#fde;font:15px Outfit,system-ui,sans-serif">Es ist ein Fehler aufgetreten. <button onclick="try{localStorage.removeItem('roesrath-gb-v1');localStorage.removeItem('roesrath-gb-v1-bak')}catch(e){}location.reload()" style="margin-left:10px;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#10151f;font-weight:800">Spiel neu starten</button></div>
-<script>addEventListener("error",function(){var e=document.getElementById("err");if(e)e.style.display="block"});</script>
+<div id="err" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#3a1f26;border:1px solid #a35;border-radius:14px;padding:12px 16px;color:#fde;font:15px Outfit,system-ui,sans-serif">Es ist ein Fehler aufgetreten. Dein Spielstand ist gespeichert. <button onclick="location.reload()" style="margin-left:10px;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#10151f;font-weight:800">Weiterspielen</button> <button onclick="if(confirm('Spielstand wirklich löschen?')){try{localStorage.removeItem('roesrath-gb-v1');localStorage.removeItem('roesrath-gb-v1-bak')}catch(e){}location.reload()}" style="margin-left:6px;min-height:44px;padding:0 14px;border-radius:10px;background:transparent;color:#fde;border:1px solid #fde">Neu starten</button></div>
+<script>addEventListener("error",function(ev){if(window.recover){try{window.recover(ev.error||ev.message);return}catch(x){}}var e=document.getElementById("err");if(e)e.style.display="block"});</script>
 
 
 <div class="ov" id="ov"><div class="box" id="box"></div></div>
@@ -291,7 +291,7 @@ const F=[
  {t:'rail',name:'Halt Stümpen',sub:'RB 25',price:200},
  st('Fors'+SH+'bach','Rösrath-',6,260),
  st('Hoffnungs'+SH+'thal','Rösrath-',6,260),
- {t:'util',name:'Glas'+SH+'faser'+SH+'netz',sub:'Internet',price:150},
+ {t:'util',name:'Park'+SH+'sauna Residenz',sub:'Wellness',price:150},
  st('Lüderich','Berg & Grube',6,280),
  {t:'gojail',name:'Ab nach Unter'+SH+'eschbach'},
  st('Lehm'+SH+'bach','Ortsteil',7,300),
@@ -301,7 +301,7 @@ const F=[
  {t:'rail',name:'A3-An'+SH+'schluss',sub:'Scharrenbroich',price:200},
  {t:'tick',name:'Dorf'+SH+'geflüster'},
  st('Lüg'+SH+'hausen','Rösrath-',8,350),
- {t:'tax',name:'Kanal'+SH+'gebühr',amt:100},
+ {t:'tax',name:'Rheinberg-'+SH+'Casino',sub:'100 € verzockt',amt:100,casino:1},
  st('Menz'+SH+'lingen','Rösrath-',8,400),
 ];
 F.forEach(f=>{if(f.t==='st'&&f.sub==='Rösrath-'){f.sub='Rösrath-'+f.name.replace(/\u00AD/g,'')}});
@@ -385,9 +385,10 @@ const ICON={
  rail:`<svg viewBox="0 0 40 30"><rect x="9" y="2" width="22" height="22" rx="5" fill="#d8dee8"/><rect x="9" y="2" width="22" height="22" rx="5" fill="url(#rg)"/><rect x="12" y="5" width="16" height="9" rx="2" fill="#2c4a6e"/><circle cx="14" cy="19" r="2" fill="#ffe680"/><circle cx="26" cy="19" r="2" fill="#ffe680"/><path d="M12,24 L7,29 M28,24 L33,29" stroke="#9aa4b4" stroke-width="2.2"/><defs><linearGradient id="rg" x1="0" x2="1"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs></svg>`,
  road:`<svg viewBox="0 0 40 30"><rect x="6" y="5" width="28" height="18" rx="4" fill="#2f5fd0"/><rect x="8" y="7" width="24" height="14" rx="3" fill="none" stroke="#fff" stroke-width="1.5"/><text x="20" y="19" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Outfit,sans-serif">A3</text></svg>`,
  water:`<svg viewBox="0 0 40 30"><path d="M20,2 C26,11 30,15 30,20 A10,9 0 0 1 10,20 C10,15 14,11 20,2Z" fill="#46c2ff"/><path d="M15,19 A5,5 0 0 0 19,25" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></svg>`,
- fiber:`<svg viewBox="0 0 40 30"><path d="M22,2 L10,17 L19,17 L16,28 L30,11 L21,11 Z" fill="#ffd34d"/><path d="M22,2 L21,11 L30,11 L26,11Z" fill="#000" opacity=".15"/></svg>`,
+ fiber:`<svg viewBox="0 0 40 30"><path d="M14,9 q-2,-3 0,-6 M20,9 q-2,-3 0,-6 M26,9 q-2,-3 0,-6" stroke="#9aa3ad" stroke-width="1.6" fill="none" stroke-linecap="round"/><polygon points="6,18 20,10 34,18" fill="#7a4a30"/><rect x="8" y="18" width="24" height="11" fill="#c9935f"/><path d="M8,21 h24 M8,24 h24 M8,27 h24" stroke="#a8743f" stroke-width=".8"/><rect x="17" y="21" width="6" height="8" fill="#5a3a24"/></svg>`,
  tick:`<svg viewBox="0 0 40 30"><circle cx="20" cy="15" r="12" fill="#ffb84a"/><rect x="18" y="7" width="4" height="10" rx="2" fill="#10151f"/><circle cx="20" cy="21.5" r="2.2" fill="#10151f"/></svg>`,
  nach:`<svg viewBox="0 0 40 30"><polygon points="8,14 20,4 32,14 32,27 8,27" fill="#f6f1e6"/><polygon points="5,15 20,2 35,15 32,16 20,6 8,16" fill="#e0577e"/><path d="M20,24 C13,19 15,13 20,17 C25,13 27,19 20,24Z" fill="#e0577e"/></svg>`,
+ casino:`<svg viewBox="0 0 40 30"><rect x="5" y="9" width="15" height="15" rx="3" transform="rotate(-12 12 16)" fill="#fbf3e4" stroke="#7a3f26" stroke-width="1.2"/><circle cx="9" cy="13" r="1.5" fill="#7a3f26"/><circle cx="15" cy="19" r="1.5" fill="#7a3f26"/><circle cx="12" cy="16" r="1.5" fill="#7a3f26"/><ellipse cx="28" cy="24" rx="8" ry="3" fill="#8a2f2f"/><rect x="20" y="18" width="16" height="6" fill="#b54545"/><ellipse cx="28" cy="18" rx="8" ry="3" fill="#d46a6a" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/></svg>`,
  tax:`<svg viewBox="0 0 40 30"><ellipse cx="20" cy="22" rx="11" ry="4" fill="#b8902a"/><rect x="9" y="14" width="22" height="8" fill="#d9ad3a"/><ellipse cx="20" cy="14" rx="11" ry="4" fill="#f2cf5b"/><text x="20" y="17" text-anchor="middle" font-size="7" font-weight="800" fill="#7a5a10" font-family="Outfit,sans-serif">€</text></svg>`,
 };
 const FACES={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -409,7 +410,7 @@ function migrate(s){if(!s||!s.n||!Array.isArray(s.cash))return null;s.v=5;s.pot=
 function load(){for(const k of [KEY,KEY+'-bak']){try{const s=migrate(JSON.parse(localStorage.getItem(k)));if(s)return s}catch(e){}}return null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
-function newGame(){
+function newGame(){prevCash=null;
  const n=setup.n;
  try{localStorage.setItem('rp-setup',JSON.stringify(setup))}catch(e){}
  S={v:5,pot:0,bot:setup.bots.slice(0,n),n,flat:setup.flat,names:[...Array(n)].map((_,i)=>setup.names[i].trim()||(setup.bots[i]?'Computer '+(i+1):'Spieler '+(i+1))),cars:setup.cars.slice(0,n),cols:setup.cols.slice(0,n),seat:SEATS[n],
@@ -433,17 +434,18 @@ function rentOf(i,roll){const f=F[i],o=S.own[i];
 function charge(p,to,amt){if(amt<=0)return true;
  if(S.cash[p]>=amt&&!S.debts.some(d=>d.p===p)){S.cash[p]-=amt;if(to>=0)S.cash[to]+=amt;else S.pot=(S.pot||0)+amt;return true}
  S.debts.push({p,to,amt});return false}
-function mgr(){if(!S||S.phase==='over')return -1;if(S.phase==='debt')return S.debts[0].p;if(['roll','end','buy'].includes(S.phase))return S.cur;return -1}
+function mgr(){if(!S||S.phase==='over')return -1;if(S.phase==='debt')return S.debts.length?S.debts[0].p:-1;if(['roll','end','buy'].includes(S.phase))return S.cur;return -1}
 function active(){return S.phase==='debt'&&S.debts.length?S.debts[0].p:S.cur}
 function alive(){return S.out.map((o,i)=>o?-1:i).filter(i=>i>=0)}
 
 function settle(){
+ if(S.resume==='debt')S.resume=null;
  S.debts=S.debts.filter(d=>!S.out[d.p]);
  if(checkWin())return;
  if(!S.debts.length&&S.pendMove){const m=S.pendMove;S.pendMove=null;if(!S.out[m.p]){save();return move(m.p,m.sum)}}
  if(!S.debts.length&&S.aq&&S.aq.length&&alive().length>1){return startAuction(S.aq.shift())}
  S.phase=S.debts.length?'debt':(S.resume||'end');if(!S.debts.length)S.resume=null;
- if(S.out[S.cur])S.again=false;
+ if(S.out[S.cur]){S.again=false;if(['roll','end'].includes(S.phase)){let c=S.cur;do{c=(c+1)%S.n}while(S.out[c]);S.cur=c;S.phase='roll';S.dbl=0;lockUntil=0}}
  save();render();
 }
 function checkWin(){const a=alive();if(a.length===1){S.winner=a[0];S.phase='over';S.debts=[];log(`${nm(a[0])} gewinnt!`);save();render();return true}return false}
@@ -453,7 +455,7 @@ function locked(){return Date.now()<lockUntil}
 function setLock(){if(!pref.lock){lockUntil=0;return}lockUntil=Date.now()+pref.lock*1000;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{if(S&&!busy)render()},pref.lock*1000+30)}
 function canRoll(){if(busy||!S||locked())return false;const p=S.cur;return S.phase==='roll'||(S.phase==='end'&&S.again&&!S.jail[p]&&!S.out[p])}
 function doRoll(){if(!canRoll())return;
- if(S.rentDue){log(`Zu spät – die Miete für ${esc(plain(F[S.rentDue.i].name))} ist verfallen.`);lastExpire=S.rentDue;S.rentDue=null}
+ pendClaim=null;if(S.rentDue&&S.rentDue.p!==S.cur){log(`Zu spät – die Miete für ${esc(plain(F[S.rentDue.i].name))} ist verfallen.`);lastExpire=S.rentDue;S.rentDue=null}
  S.dice=[rnd(),rnd()];S.phase='rolling';save();busy=true;render();snd('dice');
  let n=0;const tick=()=>{const d=$('dice');if(d)d.innerHTML=die(rnd(),'')+die(rnd(),'');
   if(++n<7)setTimeout(tick,75);else{busy=false;afterRoll()}};
@@ -470,15 +472,16 @@ function afterRoll(){const p=S.cur,[a,b]=S.dice,sum=a+b,dbl=a===b;
 }
 function move(p,steps,dblRent){
  const from=S.pos[p];
- if(steps>0&&from+steps>=40){if((from+steps)%40===0){S.cash[p]+=400;log(`${nm(p)} landet genau auf Los: doppelt, +400 €!`)}else{S.cash[p]+=200;log(`${nm(p)} fährt über Los: +200 €.`)}}
+ const bonus=steps>0&&from+steps>=40?((from+steps)%40===0?400:200):0;
  S.pos[p]=((from+steps)%40+40)%40;
- S.mv={p,from,steps,dbl:!!dblRent};S.phase='moving';save();
- animate(p,from,steps,()=>land(p,dblRent));
+ S.mv={p,from,steps,dbl:!!dblRent,bonus};S.phase='moving';save();
+ animate(p,from,steps,()=>land(p,dblRent),bonus?()=>payLos(p):null);
 }
-function animate(p,from,steps,done){busy=true;render();
+function payLos(p){if(!S.mv||!S.mv.bonus)return;const b=S.mv.bonus;S.mv.bonus=0;S.cash[p]+=b;log(b===400?`${nm(p)} landet genau auf Los: doppelt, +400 €!`:`${nm(p)} fährt über Los: +200 €.`);save();render()}
+function animate(p,from,steps,done,atLos){busy=true;render();
  const dir=steps<0?-1:1;let k=0;const n=Math.abs(steps);
  const step=()=>{if(k>=n){busy=false;VP[p]=S.pos[p];done();return}
-  k++;VP[p]=((from+dir*k)%40+40)%40;placeTokens();setTimeout(step,170)};
+  k++;VP[p]=((from+dir*k)%40+40)%40;if(atLos&&VP[p]===0){payLos(p);atLos=null}placeTokens();setTimeout(step,170)};
  setTimeout(step,120);
 }
 function land(p,dblRent){
@@ -488,10 +491,10 @@ function land(p,dblRent){
   if(o===undefined){S.phase='buy';S.buyI=i;save();return render()}
   if(o!==p){
    if(S.mort[i]){log(`${esc(plain(f.name))} ist beliehen – keine Miete.`);lastExpire={o,mort:true}}
-   else if(!S.out[o]){let r=rentOf(i,S.dice[0]+S.dice[1]);if(dblRent)r*=2;S.rentDue={p,o,amt:r,i};log(`${nm(p)} landet auf ${esc(plain(f.name))}.`)}
+   else if(!S.out[o]){let r=rentOf(i,S.dice[0]+S.dice[1]);if(dblRent)r*=2;if(S.rentDue&&S.rentDue.p===p){log(`Die offene Miete für ${esc(plain(F[S.rentDue.i].name))} ist verfallen.`);lastExpire=S.rentDue}S.rentDue={p,o,amt:r,i,t0:Date.now()};log(`${nm(p)} landet auf ${esc(plain(f.name))}.`)}
   }
  }else if(f.t==='park'){if(S.pot>0){const g=S.pot;S.cash[p]+=g;S.pot=0;log(`${nm(p)} kassiert den McDonald’s-Topf: +${fmt(g)}!`)}else log(`${nm(p)} macht Pause bei McDonald’s – der Topf ist leer.`)}
- else if(f.t==='tax'){charge(p,-1,f.amt);log(`${nm(p)} zahlt ${esc(plain(f.name))}: ${fmt(f.amt)}.`)}
+ else if(f.t==='tax'){charge(p,-1,f.amt);log(f.casino?`${nm(p)} geht ins Rheinberg-Casino und verzockt ${fmt(f.amt)}.`:`${nm(p)} zahlt ${esc(plain(f.name))}: ${fmt(f.amt)}.`)}
  else if(f.t==='tick'||f.t==='nach'){
   const d=f.t,k=S.deck[d][S.dp[d]%S.deck[d].length];S.dp[d]++;
   S.card={d,k};S.phase='card';save();return render();
@@ -528,7 +531,7 @@ function aucCheck(){const a=S.auc,f=F[a.i];
  save();render()}
 function aucDone(){S.auc=null;if(S.aq&&S.aq.length){const i=S.aq.shift();return startAuction(i)}settle()}
 function endTurn(){if(S.phase!=='end'||busy)return;const p=S.cur;if(S.again&&!S.jail[p]&&!S.out[p])return;
- let c=S.cur;do{c=(c+1)%S.n}while(S.out[c]);S.cur=c;S.dbl=0;S.again=false;S.phase='roll';save();render()}
+ lockUntil=0;let c=S.cur;do{c=(c+1)%S.n}while(S.out[c]);S.cur=c;S.dbl=0;S.again=false;S.phase='roll';save();render()}
 function payJail(){const p=S.cur;if(S.phase!=='roll'||!S.jail[p]||S.cash[p]<50)return;S.cash[p]-=50;S.pot=(S.pot||0)+50;S.jail[p]=0;log(`${nm(p)} zahlt 50 € in den McDonald’s-Topf und darf weiter.`);save();render()}
 function retFree(p,n){S.fc=S.fc||[];for(let j=0;j<n;j++){const x=S.fc.findIndex(c=>c[0]===p);if(x<0)return;const[,d,k]=S.fc.splice(x,1)[0];S.deck[d].push(k)}}
 function useFree(){const p=S.cur;if(S.phase!=='roll'||!S.jail[p]||!S.free[p])return;S.free[p]--;S.jail[p]=0;retFree(p,1);log(`${nm(p)} nutzt den Freifahrtschein.`);save();render()}
@@ -553,7 +556,8 @@ function rentAct(who,kind){// kind: claim (owner) | pay (payer)
  if(!S||S.out[who])return;
  if(busy||['rolling','moving','card'].includes(S.phase)){const d0=S.rentDue;if(d0&&((kind==='claim'&&d0.o===who)||(kind==='pay'&&d0.p===who))){pendClaim={who,kind};toast(who,'Gemerkt – wird gleich kassiert','#3c4450')}else toast(who,lastExpire&&lastExpire.o===who?'Zu spät – es wurde schon gewürfelt':'Gerade ist keine Miete offen','#a8461f');return}
  if(!['roll','end','buy','debt'].includes(S.phase)){toast(who,'Gerade nicht möglich','#a8461f');return}
- const d=S.rentDue;
+ let d=S.rentDue;
+ if(d&&S.own[d.i]!==d.o){if(S.own[d.i]==null||S.mort[d.i]){S.rentDue=d=null}else d.o=S.own[d.i]}
  if(!d||S.out[d.p]||S.out[d.o]||(kind==='claim'&&d.o!==who)||(kind==='pay'&&d.p!==who)){
   if(d&&(S.out[d.p]||S.out[d.o]))S.rentDue=null;
   const late=lastExpire&&lastExpire.o===who,mo=late&&lastExpire.mort;if(late)lastExpire=null;save();render();toast(who,mo?'Beliehen – keine Miete':late?'Zu spät – es wurde schon gewürfelt':'Gerade ist keine Miete offen','#a8461f');return}
@@ -569,7 +573,7 @@ function flushClaim(){if(pendClaim&&!busy&&S&&['roll','end','buy','debt'].includ
 const usedH=()=>Object.values(S.hs).reduce((a,h)=>a+(h<5?h:0),0),usedM=()=>Object.values(S.hs).filter(h=>h===5).length;
 const stockH=()=>32-usedH(),stockM=()=>12-usedM();
 const fee10=i=>Math.round(F[i].price*.05);
-function canManage(p){if(!S||p<0||S.out[p]||busy)return false;if(S.phase==='debt')return S.debts[0].p===p;return ['roll','end','buy'].includes(S.phase)}
+function canManage(p){if(!S||p<0||S.out[p]||busy)return false;if(S.phase==='debt')return !!S.debts.length&&S.debts[0].p===p;return ['roll','end','buy'].includes(S.phase)}
 function canBuild(i,p){const f=F[i];if(f.t!=='st'||S.own[i]!==p||S.phase==='debt'||!canManage(p))return false;const g=grp(f.g);
  if(!hasSet(p,f.g)||g.some(j=>S.mort[j])||hsOf(i)>=5)return false;
  return hsOf(i)<=Math.min(...g.map(hsOf))&&S.cash[p]>=HC[f.g]}
@@ -598,7 +602,7 @@ function tradeDo(){const{a,b,ga,gb,ma,mb}=T;if(S.cash[a]<ma||S.cash[b]<mb)return
  ga.forEach(i=>S.own[i]=b);gb.forEach(i=>S.own[i]=a);S.cash[a]+=mb-ma;S.cash[b]+=ma-mb;
  log(`Handel zwischen ${nm(a)} und ${nm(b)} abgeschlossen.`);T=null;
  const prev=S.phase;ga.filter(i=>S.mort[i]).forEach(i=>charge(b,-1,fee10(i)));gb.filter(i=>S.mort[i]).forEach(i=>charge(a,-1,fee10(i)));
- if(S.debts.length){S.resume=prev;S.phase='debt'}
+ if(S.debts.length&&prev!=='debt'){S.resume=prev;S.phase='debt'}
  save();render()}
 
 
@@ -606,9 +610,10 @@ function tradeDo(){const{a,b,ga,gb,ma,mb}=T;if(S.cash[a]<ma||S.cash[b]<mb)return
 let AC=null;
 function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
 document.addEventListener('pointerdown',()=>{ac()},{once:true});
-function tone(c,f,t0,dur,type,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+dur+.02)}
-function noise(c,t0,dur,vol,freq){const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=1.2;g.gain.value=vol;s.connect(f).connect(g).connect(c.destination);s.start(t0)}
-function snd(kind,big){if(!pref.sound)return;if(kind==='dice'&&!pref.dice)return;const c=ac();if(!c)return;const t=c.currentTime+.01;
+function tone(c,f,t0,dur,type,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+.02)}
+function noise(c,t0,dur,vol,freq){const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=1.2;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(c.destination);s.start(t0)}
+function snd(kind,big){try{snd0(kind,big)}catch(e){}}
+function snd0(kind,big){if(!pref.sound)return;if(kind==='dice'&&!pref.dice)return;const c=ac();if(!c)return;const t=c.currentTime+.01;
  if(kind==='cash'){noise(c,t,.05,.5,2500);tone(c,big?1320:1180,t+.04,.9,'triangle',.22);tone(c,big?2640:2360,t+.04,.6,'sine',.1);tone(c,big?1760:1568,t+.12,1,'triangle',.18);if(big)tone(c,2093,t+.22,1,'triangle',.15)}
  else if(kind==='minus'){tone(c,180,t,.25,'sine',.25);tone(c,120,t+.08,.3,'sine',.2)}
  else if(kind==='dice'){[0,.09,.2,.33,.42].forEach((d,i)=>noise(c,t+d,.05,.6-i*.08,1400+Math.random()*1200))}}
@@ -630,10 +635,11 @@ function botTradeOk(t){const b=t.b,a=t.a;const get=t.ga.reduce((x,i)=>x+botValue
  const completes=t.ga.some(i=>F[i].t==='st'&&grp(F[i].g).every(j=>S.own[j]===b||t.ga.includes(j)));return (completes&&get>=give*.9)||get>=give*1.15}
 function botStep(){botT=null;if(!S||busy||screen||T||S.phase==='over')return;
  // owner claims rent
- const d=S.rentDue;if(d&&isBot(d.o)&&!d.botTried){d.botTried=true;if(Math.random()<.85){return rentAct(d.o,'claim')}save()}
+ const d=S.rentDue;if(d&&isBot(d.o)&&!d.botTried){d.botTried=true;if(Math.random()<.85){rentAct(d.o,'claim');schedBot();return}save()}
  if(S.phase==='auction'){const a=S.auc;for(const p of a.in){if(!isBot(p)||a.lead===p)continue;const lim=Math.min(botValue(p,a.i),S.cash[p]-100),next=a.lead<0?(a.min||minBid(a.i)):a.bid+10;
    if(next<=lim){const gap=lim-next,inc=a.lead<0?0:(gap>300?100:gap>80?50:10);return bid(p,inc)}return leave(p)}return}
  const p=active();if(!isBot(p))return;
+ if(S.rentDue&&!isBot(S.rentDue.o)&&['roll','end'].includes(S.phase)){const w=(S.rentDue.t0||0)+5000-Date.now();if(w>0){schedBot(w+150);return}}
  if(S.phase==='debt'){const dd=S.debts[0];const own=Object.keys(S.own).map(Number).filter(i=>S.own[i]===p);
   if(S.cash[p]>=dd.amt)return payDebt();
   const sell=own.find(i=>canSell(i,p));if(sell!=null)return act('sell',sell);
@@ -669,7 +675,7 @@ function cellHTML(i){const f=F[i],R=rect(i),o=S?S.own[i]:undefined,iw=R.c?G.d:(R
  let inner='';
  if(f.t==='st'){const h=S?hsOf(i):0;
   inner=`<div class="bar" style="background:${GC[f.g]}">${h===5?mfh():[...Array(h)].map(house).join('')}</div><div class="nm">${f.name}</div><div class="sb">${esc(f.sub)}</div><div class="pr">${f.price} €</div>`;
- }else{const ic=f.t==='rail'?(i===35?ICON.road:ICON.rail):f.t==='util'?(i===34?ICON.water:ICON.fiber):ICON[f.t];
+ }else{const ic=f.t==='rail'?(i===35?ICON.road:ICON.rail):f.t==='util'?(i===34?ICON.water:ICON.fiber):F[i].casino?ICON.casino:ICON[f.t];
   inner=`<div class="ic">${ic}</div><div class="nm">${f.name}</div>${f.sub?`<div class="sb">${esc(f.sub)}</div>`:''}${f.price?`<div class="pr">${f.price} €</div>`:f.amt?`<div class="pr">${f.amt} €</div>`:''}`}
  if(o!==undefined)inner+=`<div class="own" style="--oc:${PC[o]}"></div>`;
  return `<button class="cell${R.c?' corner':''}${f.t==='park'?' park':''}${S&&S.mort[i]?' mort':''}" data-f="${i}" style="left:${R.x}px;top:${R.y}px;width:${R.w}px;height:${R.h}px" aria-label="${esc(plain(f.name))}"><div class="in" style="width:${iw}px;height:${ih}px;transform:translate(-50%,-50%) rotate(${R.r}deg)">${inner}</div></button>`;
@@ -715,7 +721,7 @@ function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:
  const trade=S.out[p]?'':`<button class="b s" data-a="trade">Handeln</button>`;
  if(ph==='over'){head=`<div><div class="who"><span>${nm(S.winner)}</span> gewinnt!</div><div class="sub">Alle anderen sind pleite.</div></div>`;btn=`<button class="b w" data-a="menu">Neues Spiel</button>`;mid=dice}
  else if(ph==='roll'&&S.jail[p]){mid=dice+msg;btn=rollBtn('Pasch versuchen',false)+`<button class="b s" data-a="payjail" ${S.cash[p]<50?'disabled':''}>50 € zahlen</button>${S.free[p]?'<button class="b s" data-a="free">Freifahrtschein</button>':''}`+trade}
- else if(ph==='roll'||ph==='rolling'||ph==='moving'){mid=dice+msg;btn=rollBtn('Würfeln',ph!=='roll'||busy)+(ph==='roll'?trade:'')}
+ else if(ph==='roll'||ph==='rolling'||ph==='moving'){mid=dice+msg;btn=rollBtn('Würfeln',ph!=='roll'||busy)+(ph==='roll'?(S.rentDue&&!S.out[S.rentDue.p]?`<button class="b s" data-a="payrent">${nm(S.rentDue.p)}: Miete zahlen</button>`:'')+trade:'')}
  else if(ph==='auction'){const a=S.auc,g=F[a.i];head=`<div><div class="who">Versteigerung</div><div class="sub">Alle bieten an ihrer eigenen Spielerkarte</div></div>`;mid=`<div class="mini"><i style="background:${g.t==='st'?GC[g.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${g.name}</b><br>Kaufpreis ${fmt(g.price)}</div></div><div class="who" style="font-size:calc(var(--u)*.42)">${a.lead>=0?`${fmt(a.bid)} <span style="color:${PC[a.lead]};font-size:.6em">${nm(a.lead)}</span>`:'Noch kein Gebot – Start bei '+fmt(a.min||minBid(a.i))}</div><div class="msg">Wer nicht mehr mitbieten will, tippt „Raus“. Bleibt nur der Höchstbietende übrig, bekommt er den Zuschlag.</div>`;btn=`<button class="b s" data-a="info" data-i="${a.i}">Details</button>`}
  else if(ph==='buy'){const ok=S.cash[p]>=f.price;mid=`<div class="mini"><i style="background:${f.t==='st'?GC[f.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${f.name}</b><br>${esc(f.sub||'')}</div><b>${fmt(f.price)}</b></div>`+(ok?msg:`<div class="msg">Zu wenig Geld. Tippe eigene Grundstücke an, um sie zu beleihen – oder verzichte.</div>`);
   btn=`<button class="b" data-a="buy" ${ok?'':'disabled'}>Kaufen</button><button class="b s" data-a="skip">Nicht kaufen – versteigern</button><button class="b s" data-a="info" data-i="${S.buyI}">Details</button>`}
@@ -729,6 +735,7 @@ function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:
 }
 
 function render(){
+ if(S&&S.phase==='debt'&&!(S.debts&&S.debts.length)){S.phase=S.resume&&S.resume!=='debt'?S.resume:'end';S.resume=null;save()}
  layout();if(S&&S.cols)PC=S.cols.slice();
  const bd=$('board');
  if(!S){bd.innerHTML=F.map((_,i)=>cellHTML(i)).join('');showStart();return}
@@ -741,7 +748,7 @@ function render(){
  const toks=[...bd.querySelectorAll('.tok')];toks.forEach(t=>t.style.transition='none');placeTokens();
  requestAnimationFrame(()=>toks.forEach(t=>t.style.transition=''));
  overlay();
- moneyFx();flushClaim();
+ try{moneyFx()}catch(e){prevCash=S?S.cash.slice():null}flushClaim();
  if(S&&S.bot&&S.bot.some(Boolean)&&!busy)schedBot(S.rentDue&&isBot(S.rentDue.o)&&!S.rentDue.botTried?400:undefined);
 }
 
@@ -793,10 +800,10 @@ function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12p
 function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
 <li><b>Würfeln &amp; fahren.</b> Über Los gibt es 200 €, genau auf Los das Doppelte: 400 €. Bei einem Pasch darfst du nochmal; beim dritten Pasch in Folge geht es in die Polizeiwache Untereschbach.</li>
 <li><b>Kaufen.</b> Landest du auf einem freien Grundstück, Bahnhof oder Versorger, darfst du es kaufen. Sonst wird es sofort versteigert – alle dürfen mitbieten.</li>
-<li><b>Miete.</b> Landet jemand auf deinem Besitz, musst du selbst „Miete kassieren“ tippen – bis der nächste Spieler gewürfelt hat. Gehört jemandem eine ganze Farbgruppe, verdoppelt sich die Grundmiete.</li>
+<li><b>Miete.</b> Landet jemand auf deinem Besitz, musst du selbst „Miete kassieren“ tippen – bis der nächste Spieler gewürfelt hat. Ehrliche Mieter tippen „Miete zahlen“. Gehört jemandem eine ganze Farbgruppe, verdoppelt sich die Grundmiete.</li>
 <li><b>Bauen.</b> Mit einer kompletten Farbgruppe baust du Fertighäuser (max. 4), danach ein Mehrfamilienhaus. Gleichmäßig bauen! Grundstück antippen.</li>
 <li><b>Beleihen.</b> Bringt den halben Kaufpreis, dafür keine Miete. Auslösen kostet 10 % mehr.</li>
-<li><b>Polizeiwache Untereschbach.</b> Pro Zug ein Wurf auf Pasch, höchstens 3 Züge lang. Vor dem 1. oder 2. Versuch darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Versuch: 50 € zahlen und mit diesem Wurf losfahren. Miete kassieren, bauen und handeln geht auch aus der Wache.</li>
+<li><b>Polizeiwache Untereschbach.</b> Bis zu 3 Würfe hintereinander auf einen Pasch. Vor jedem Wurf darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Wurf: 50 € zahlen und mit diesem Wurf losfahren. Miete kassieren, bauen und handeln geht auch aus der Wache.</li>
 <li><b>Handeln.</b> Grundstücke und Geld tauschen, solange in der Gruppe nichts gebaut ist.</li>
 <li><b>Pleite.</b> Kannst du nicht zahlen, verkaufe Gebäude oder beleihe. Reicht das nicht, bist du raus. Der Letzte gewinnt.</li></ul>
 <div class="row" style="justify-content:flex-end"><button class="b w" data-a="${S?'close':'back'}" style="--c:#fff">Zurück</button></div>`,S?rot(active()):0)}
@@ -848,10 +855,12 @@ function showTrade(){const{a,b,ga,gb,ma,mb,step}=T,others=alive().filter(q=>q!==
 }
 
 /* ---------- Eingaben ---------- */
-document.addEventListener('click',e=>{
+document.addEventListener('click',e=>{try{clickH(e)}catch(err){recover(err)}});
+function clickH(e){
  const el=e.target.closest('[data-a],[data-f]');if(!el)return;
  if(el.dataset.f!=null&&!el.dataset.a){if(S&&!screen&&!T){pop=+el.dataset.f;render()}return}
  const a=el.dataset.a,i=+el.dataset.i;
+ if(!T&&['tpartner','tsel','tm','tcancel','tno','toffer','tyes'].includes(a))return render();
  switch(a){
   case 'n':setup.n=+el.dataset.n;fixCars();return showStart();
   case 'car':setup.cars[+el.dataset.p]=el.dataset.c;return showStart();
@@ -889,15 +898,22 @@ document.addEventListener('click',e=>{
   case 'bid':e.stopPropagation();return bid(+el.dataset.p,+el.dataset.v);
   case 'leave':e.stopPropagation();return leave(+el.dataset.p);
   case 'claim':e.stopPropagation();return rentAct(+el.dataset.p,'claim');
-  case 'payrent':return rentAct(S.cur,'pay');
+  case 'payrent':return rentAct(S.rentDue?S.rentDue.p:S.cur,'pay');
   case 'tpartner':T.b=+el.dataset.q;T.gb=[];T.mb=0;return overlay();
   case 'tsel':{const k=el.dataset.side==='a'?'ga':'gb',arr=T[k],j=arr.indexOf(i);j<0?arr.push(i):arr.splice(j,1);return overlay()}
-  case 'tm':{const k=el.dataset.side==='a'?'ma':'mb',who=el.dataset.side==='a'?T.a:T.b;T[k]=Math.max(0,Math.min(S.cash[who],T[k]+ +el.dataset.d));return overlay()}
+  case 'tm':{const k=el.dataset.side==='a'?'ma':'mb',who=el.dataset.side==='a'?T.a:T.b;T[k]=Math.max(0,Math.min(S.cash[who],T[k]+ +el.dataset.d));if(S.phase==='debt'&&S.debts.length&&who===S.debts[0].p)T[k]=0;return overlay()}
   case 'tcancel':case 'tno':if(a==='tno')log(`${nm(T.b)} lehnt das Angebot ab.`);T=null;return render();
   case 'toffer':T.step='offer';if(S.bot&&S.bot[T.b]){const yes=botTradeOk(T);if(yes)return tradeDo();log(`${nm(T.b)} lehnt das Angebot ab.`);T=null;return render()}return overlay();
   case 'tyes':return tradeDo();
  }
-});
+}
+let recN=[];
+function recover(err){try{console.error('RECOVER '+(err&&err.stack||err))}catch(e){}try{localStorage.setItem('rp-lasterr',String(err&&err.stack||err).slice(0,1500)+' @'+new Date().toISOString())}catch(e){}
+ const now=Date.now();recN=recN.filter(t=>now-t<6000);recN.push(now);if(recN.length>3)throw err;
+ busy=false;T=null;pendClaim=null;
+ if(S){if(S.phase==='debt'&&!(S.debts&&S.debts.length))S.phase=S.resume||'end';if(['rolling','moving'].includes(S.phase))S.phase=S.resume||'end';try{save()}catch(e){}}
+ screen=S?null:'start';try{render();if(S)toast(active(),'Kleiner Fehler abgefangen – weiter geht’s','#3c4450')}catch(e){}}
+window.recover=recover;
 document.addEventListener('input',e=>{const n=e.target.dataset.name;if(n!=null)setup.names[+n]=e.target.value});
 $('ov').addEventListener('click',e=>{if(e.target===$('ov')&&screen!=='start'&&screen!=='confirmnew'&&screen!=='confirmbank'&&!T){screen=S?null:'start';pop=null;dashP=null;overlay()}});
 let rz,lastWH='';function typingNow(){return document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)}
@@ -910,7 +926,7 @@ try{new ResizeObserver(()=>relayout()).observe(document.documentElement)}catch(e
 
 function resumeIfNeeded(){
  if(S.phase==='rolling')afterRoll();
- else if(S.phase==='moving'&&S.mv){VP=S.pos.slice();land(S.mv.p,S.mv.dbl)}
+ else if(S.phase==='moving'&&S.mv){VP=S.pos.slice();payLos(S.mv.p);land(S.mv.p,S.mv.dbl)}
 }
 S=load();
 try{if(S){VP=S.pos.slice();screen=null;render();resumeIfNeeded()}else render()}
