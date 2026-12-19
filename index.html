@@ -154,6 +154,12 @@ button:focus-visible{outline:3px solid #1f2630;outline-offset:2px}
 @keyframes flip{0%{transform:perspective(600px) rotateY(90deg) scale(.6)}100%{transform:perspective(600px) rotateY(0) scale(1)}}
 .pcard .hd em{display:block;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
 .cell:not(.corner) .nm{text-transform:uppercase;letter-spacing:.02em;font-weight:800;font-size:calc(var(--u)*.145)}
+.deeds{display:flex;flex-wrap:wrap;gap:3px;max-height:calc(var(--u)*.78);overflow:hidden}
+.deeds em{font-style:normal;font-size:calc(var(--u)*.14);color:var(--mute)}
+.mc{display:inline-flex;flex-direction:column;align-items:center;min-width:calc(var(--u)*.62);background:#fffdf9;border:1.5px solid #2f3640;border-radius:4px;overflow:hidden;font-size:calc(var(--u)*.105);font-weight:800;line-height:1.1;color:#2f3640;padding-bottom:1px}
+.mc i{display:block;width:100%;height:calc(var(--u)*.1);background:var(--g);margin-bottom:1px}
+.mc b{font-size:.9em;color:#2a8a49;font-weight:800}
+.mc.mo{opacity:.45}
 .help{font-size:15px;line-height:1.45}
 .help li{margin:4px 0}
 </style>
@@ -488,7 +494,7 @@ function layout(){
  const vw=innerWidth,vh=innerHeight,pad=Math.max(6,Math.min(vw,vh)*.008);
  const BW=Math.floor(vw-2*pad),BH=Math.floor(vh-2*pad),u=Math.min(BW,BH)/12,d=u*1.5;
  const uw=(BW-2*d)/9,uh=(BH-2*d)/9,cw=BW-2*d,ch=BH-2*d;
- const h=u*1.45,gap=u*.18;
+ const h=u*1.75,gap=u*.16;
  G={BW,BH,u,d,uw,uh,cw,ch,h,gap,L:(vw-BW)/2,T:(vh-BH)/2};
  const bd=$('board');Object.assign(bd.style,{left:G.L+'px',top:G.T+'px',width:BW+'px',height:BH+'px'});
  document.documentElement.style.setProperty('--u',u+'px');
@@ -522,7 +528,10 @@ function placeTokens(){if(!S)return;for(let p=0;p<S.n;p++){const t=$('tok'+p);if
 /* ---------- Darstellung ---------- */
 function seatXY(s){const{cw,ch,h,gap}=G;return{b:[cw/2,ch-h/2-gap],t:[cw/2,h/2+gap],l:[h/2+gap,ch/2],r:[cw-h/2-gap,ch/2]}[s]}
 function cardLen(s){const{cw,ch,h,gap}=G;return (s==='b'||s==='t'?cw:ch)-2*h-2*gap}
-function chips(p){return `<div class="chips">${[1,2,3,4,5,6,7,8].map(g=>`<span>${grp(g).map(i=>`<i style="${S.own[i]===p?'background:'+GC[g]:''}"></i>`).join('')}</span>`).join('')}<span>${RAILS.map(i=>`<i style="${S.own[i]===p?'background:#d8dee8':''}"></i>`).join('')}</span></div>`}
+function chips(p){const ids=Object.keys(S.own).map(Number).filter(i=>S.own[i]===p).sort((x,y)=>x-y);
+ if(!ids.length)return '<div class="deeds"><em>Noch keine Straßen</em></div>';
+ return `<div class="deeds">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8',nm=plain(f.name).replace(/^(Halt |Bahnhof |Schloss |Burghaus |Haus |Rösrath-)/,'');return `<span class="mc${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}"><i></i>${esc(nm.slice(0,7))}${h?`<b>${h===5?'MFH':'⌂'.repeat(h)}</b>`:''}</span>`}).join('')}</div>`}
+function chipsOld(p){return `<div class="chips">${[1,2,3,4,5,6,7,8].map(g=>`<span>${grp(g).map(i=>`<i style="${S.own[i]===p?'background:'+GC[g]:''}"></i>`).join('')}</span>`).join('')}<span>${RAILS.map(i=>`<i style="${S.own[i]===p?'background:#d8dee8':''}"></i>`).join('')}</span></div>`}
 function pcard(p){const[x,y]=seatXY(S.seat[p]),on=p===active()&&S.phase!=='over';
  const tags=[];if(S.jail[p])tags.push('<b>in der Wache</b>');if(S.free[p])tags.push(`Freifahrtschein ×${S.free[p]}`);if(S.out[p])tags.push('<b>pleite</b>');
  const debt=S.debts.filter(d=>d.p===p).reduce((a,d)=>a+d.amt,0);if(debt)tags.push(`<b>Schulden ${fmt(debt)}</b>`);
