@@ -143,6 +143,17 @@ button:focus-visible{outline:3px solid #1f2630;outline-offset:2px}
 .dc b{display:block;font-size:14px}.dc span{font-size:12.5px;color:var(--mute)}.dc.mine{border-color:#2f3640;background:#eef3ec}.dc.mine span{color:#2f4a36}
 .dst{font-size:13px;color:#8a5a1a;margin-top:4px}
 .cmp{width:100%;border-collapse:collapse;font-size:15px}.cmp td{padding:6px 4px;border-top:1px solid var(--line)}.cmp td+td{text-align:right}
+.dicerow{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.45)}
+.stk{position:relative;width:calc(var(--u)*1.05);height:calc(var(--u)*.72);flex:none}
+.stk i,.stk b{position:absolute;inset:0;border-radius:calc(var(--u)*.1);border:2px solid #2f3640}
+.stk i:nth-child(1){transform:translate(4px,4px)}.stk i:nth-child(2){transform:translate(2px,2px)}
+.stk b{display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(var(--u)*.12);line-height:1.05;font-weight:800;color:#2f3640;text-transform:uppercase;letter-spacing:.04em}
+.stk-tick i,.stk-tick b{background:#f3d9a4}.stk-nach i,.stk-nach b{background:#cfe0cf}
+.cardtxt.c-tick{background:#fbefd3;box-shadow:0 0 0 3px #2f3640,0 8px 20px #0003}.cardtxt.c-nach{background:#e4efe3;box-shadow:0 0 0 3px #2f3640,0 8px 20px #0003}
+.cardtxt.flip{animation:flip .6s cubic-bezier(.3,.7,.3,1)}
+@keyframes flip{0%{transform:perspective(600px) rotateY(90deg) scale(.6)}100%{transform:perspective(600px) rotateY(0) scale(1)}}
+.pcard .hd em{display:block;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
+.cell:not(.corner) .nm{text-transform:uppercase;letter-spacing:.02em;font-weight:800;font-size:calc(var(--u)*.145)}
 .help{font-size:15px;line-height:1.45}
 .help li{margin:4px 0}
 </style>
@@ -523,7 +534,8 @@ function rot(p){return S.flat?ANG[S.seat[p]]:0}
 
 function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:null;
  let mid='',btn='',head=`<div><div class="who"><span>${nm(p)}</span> ${ph==='debt'?'muss zahlen':ph==='over'?'':'ist dran'}</div><div class="sub">${S.jail[p]&&ph==='roll'?`In der Polizeiwache – Versuch ${S.jail[p]} von 3`:fmt(S.cash[p])+' Guthaben'}</div></div>`;
- const dice=`<div id="dice">${S.dice[0]?die(S.dice[0])+die(S.dice[1]):die(0,'blank')+die(0,'blank')}</div>`;
+ const stack=(d,lab)=>`<div class="stk stk-${d}" aria-hidden="true"><i></i><i></i><b>${lab}</b></div>`;
+ const dice=`<div class="dicerow">${stack('tick','Rösrath-<br>Ticker')}<div id="dice">${S.dice[0]?die(S.dice[0])+die(S.dice[1]):die(0,'blank')+die(0,'blank')}</div>${stack('nach','Nachbar-<br>schaft')}</div>`;
  const msg=`<div class="msg">${S.log.map(l=>`<div>${l}</div>`).join('')}</div>`;
  const trade=S.out[p]?'':`<button class="b s" data-a="trade">Handeln</button>`;
  if(ph==='over'){head=`<div><div class="who"><span>${nm(S.winner)}</span> gewinnt!</div><div class="sub">Alle anderen sind pleite.</div></div>`;btn=`<button class="b w" data-a="menu">Neues Spiel</button>`;mid=dice}
@@ -532,7 +544,7 @@ function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:
  else if(ph==='auction'){const a=S.auc,g=F[a.i];head=`<div><div class="who">Versteigerung</div><div class="sub">Alle bieten an ihrer eigenen Spielerkarte</div></div>`;mid=`<div class="mini"><i style="background:${g.t==='st'?GC[g.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${g.name}</b><br>Kaufpreis ${fmt(g.price)}</div></div><div class="who" style="font-size:calc(var(--u)*.42)">${a.lead>=0?`${fmt(a.bid)} <span style="color:${PC[a.lead]};font-size:.6em">${nm(a.lead)}</span>`:'Noch kein Gebot'}</div><div class="msg">Wer nicht mehr mitbieten will, tippt „Raus“. Bleibt nur der Höchstbietende übrig, bekommt er den Zuschlag.</div>`;btn=`<button class="b s" data-a="info" data-i="${a.i}">Details</button>`}
  else if(ph==='buy'){const ok=S.cash[p]>=f.price;mid=`<div class="mini"><i style="background:${f.t==='st'?GC[f.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${f.name}</b><br>${esc(f.sub||'')}</div><b>${fmt(f.price)}</b></div>`+(ok?msg:`<div class="msg">Zu wenig Geld. Tippe eigene Grundstücke an, um sie zu beleihen – oder verzichte.</div>`);
   btn=`<button class="b" data-a="buy" ${ok?'':'disabled'}>Kaufen</button><button class="b s" data-a="skip">Nicht kaufen – versteigern</button><button class="b s" data-a="info" data-i="${S.buyI}">Details</button>`}
- else if(ph==='card'){const[t]=(S.card.d==='tick'?TICK:NACH)[S.card.k];mid=`<div class="cardtxt"><small>${S.card.d==='tick'?'Rösrath-Ticker':'Nachbarschaft'}</small>${esc(t)}</div>`;btn=`<button class="b" data-a="card">OK</button>`}
+ else if(ph==='card'){const[t]=(S.card.d==='tick'?TICK:NACH)[S.card.k];mid=`<div class="cardtxt flip c-${S.card.d}"><small>${S.card.d==='tick'?'Rösrath-Ticker':'Nachbarschaft'}</small>${esc(t)}</div>`;btn=`<button class="b" data-a="card">OK</button>`}
  else if(ph==='end'){mid=dice+msg;btn=(S.again&&!S.jail[p]&&!S.out[p])?`<button class="b" data-a="roll">Pasch! Nochmal würfeln</button>`:`<button class="b" data-a="end">Zug beenden</button>`;btn+=`<button class="b s" data-a="payrent">Miete zahlen</button>`+trade}
  else if(ph==='debt'){const d=S.debts[0];mid=`<div class="msg"><div>Offen: <b>${fmt(d.amt)}</b> an ${d.to>=0?nm(d.to):'die Stadt'}. Tippe deine Grundstücke an, um Gebäude zu verkaufen oder zu beleihen.</div></div>`+msg;
   btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button><button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
@@ -614,7 +626,7 @@ function propCard(i){const f=F[i],o=S.own[i],col=f.t==='st'?GC[f.g]:'#d8dee8';le
  }else if(f.t==='rail')rows=[1,2,3,4].map(n=>`<tr><td>${n} Verbindung${n>1?'en':''}</td><td>${fmt(25*2**(n-1))}</td></tr>`).join('');
  else rows=`<tr><td>1 Versorger</td><td>4 × Augenzahl</td></tr><tr><td>Beide Versorger</td><td>10 × Augenzahl</td></tr>`;
  rows+=`<tr><td>Beleihen bringt</td><td>${fmt(f.price/2)}</td></tr><tr><td>Auslösen kostet</td><td>${fmt(unm(f.price))}</td></tr>`;
- return `<div class="pcard"><div class="hd" style="background:${col}"><b>${f.name}</b><span>${esc(f.sub||'')} · Kaufpreis ${fmt(f.price)}</span></div><table>${rows}</table>
+ return `<div class="pcard"><div class="hd" style="background:${col}"><em>Grundbuchauszug</em><b>${f.name}</b><span>${esc(f.sub||'')} · Kaufpreis ${fmt(f.price)}</span></div><table>${rows}</table>
  <div class="ft">${o===undefined?'Noch zu haben':'Gehört '+nm(o)+(S.mort[i]?' · beliehen':'')}${f.t==='st'&&hsOf(i)?' · '+(hsOf(i)===5?'Mehrfamilienhaus':(hsOf(i)>1?hsOf(i)+' Fertighäuser':'1 Fertighaus')):''}</div></div>`}
 function showProp(i){const f=F[i],o=S.own[i],p=o===undefined?-1:o;
  if(!['st','rail','util'].includes(f.t)){pop=null;return hideOv()}
