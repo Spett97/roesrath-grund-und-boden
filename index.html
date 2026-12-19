@@ -396,7 +396,7 @@ const die=(v,cls)=>`<div class="die ${cls||''}">${[...Array(9)].map((_,i)=>`<i c
 /* ---------- Zustand ---------- */
 let dashP=null,S=null,busy=false,G={},T=null,pop=null,screen=null,VP=null,setup={n:2,names:['','','',''],cars:['limo','suv','sport','cabrio'],cols:['#c07a5e','#6f8fa8','#8aa07c','#b39a68'],bots:[false,false,false,false],flat:true};
 try{const ss=JSON.parse(localStorage.getItem('rp-setup'));if(ss&&ss.names)setup={...setup,...ss,bots:ss.bots||setup.bots}}catch(e){}
-const pref={sound:true,lock:5,theme:'light'};try{Object.assign(pref,JSON.parse(localStorage.getItem('rp-pref'))||{})}catch(e){}
+const pref={sound:true,dice:false,lock:5,theme:'light'};try{Object.assign(pref,JSON.parse(localStorage.getItem('rp-pref'))||{})}catch(e){}
 const savePref=()=>{try{localStorage.setItem('rp-pref',JSON.stringify(pref))}catch(e){}};
 const applyTheme=()=>{document.documentElement.classList.toggle('dark',pref.theme==='dark');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=pref.theme==='dark'?'#10151f':'#e7ebe6'};applyTheme();
 let lockUntil=0,lockTimer=null,pendClaim=null,prevCash=null,prevPot=0;
@@ -608,7 +608,7 @@ function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)
 document.addEventListener('pointerdown',()=>{ac()},{once:true});
 function tone(c,f,t0,dur,type,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+dur+.02)}
 function noise(c,t0,dur,vol,freq){const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=1.2;g.gain.value=vol;s.connect(f).connect(g).connect(c.destination);s.start(t0)}
-function snd(kind,big){if(!pref.sound)return;const c=ac();if(!c)return;const t=c.currentTime+.01;
+function snd(kind,big){if(!pref.sound)return;if(kind==='dice'&&!pref.dice)return;const c=ac();if(!c)return;const t=c.currentTime+.01;
  if(kind==='cash'){noise(c,t,.05,.5,2500);tone(c,big?1320:1180,t+.04,.9,'triangle',.22);tone(c,big?2640:2360,t+.04,.6,'sine',.1);tone(c,big?1760:1568,t+.12,1,'triangle',.18);if(big)tone(c,2093,t+.22,1,'triangle',.15)}
  else if(kind==='minus'){tone(c,180,t,.25,'sine',.25);tone(c,120,t+.08,.3,'sine',.2)}
  else if(kind==='dice'){[0,.09,.2,.33,.42].forEach((d,i)=>noise(c,t+d,.05,.6-i*.08,1400+Math.random()*1200))}}
@@ -786,7 +786,7 @@ function showStart(){screen='start';const s=setup,saved=load();
   <div class="cols">${COLS.map(([c,l])=>`<button class="${s.cols[i]===c?'on':''}" style="background:${c}" data-a="col" data-p="${i}" data-c="${c}" aria-label="${l}" ${s.cols.slice(0,s.n).includes(c)&&s.cols[i]!==c?'disabled':''}></button>`).join('')}</div><div class="cars">${CARS.map(([k,l])=>`<button class="${s.cars[i]===k?'on':''}" data-a="car" data-p="${i}" data-c="${k}" ${used.includes(k)&&s.cars[i]!==k?'disabled':''}>${car(k,s.cols[i])}${l}</button>`).join('')}</div></div>`).join('')}
  <label class="chk"><input type="checkbox" data-a="flat" ${s.flat?'checked':''}> iPad liegt flach zwischen uns (Anzeige dreht sich zum Spieler)</label>
  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="b s" data-a="help">Kurzregeln</button><button class="b w" data-a="start" style="--c:#fff">Los geht’s</button></div>`,0)}
-function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12px"><button class="b r" data-a="new">Spiel neu starten</button><button class="b w" data-a="close" style="--c:#fff">Weiterspielen</button><button class="b s" data-a="help">Kurzregeln</button><button class="b s" data-a="toggleflat">${S.flat?'Drehen aus':'Drehen an'}</button><button class="b s" data-a="snd">${pref.sound?'Ton aus':'Ton an'}</button></div>
+function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12px"><button class="b r" data-a="new">Spiel neu starten</button><button class="b w" data-a="close" style="--c:#fff">Weiterspielen</button><button class="b s" data-a="help">Kurzregeln</button><button class="b s" data-a="toggleflat">${S.flat?'Drehen aus':'Drehen an'}</button><button class="b s" data-a="snd">${pref.sound?'Ton aus':'Ton an'}</button><button class="b s" data-a="dicesnd">${pref.dice?'Würfelgeräusch aus':'Würfelgeräusch an'}</button></div>
  <h3>Darstellung</h3><div class="row seg"><button class="${pref.theme!=='dark'?'on':''}" data-a="theme" data-v="light" style="padding:0 14px">Hell</button><button class="${pref.theme==='dark'?'on':''}" data-a="theme" data-v="dark" style="padding:0 14px">Dunkel</button></div>
  <h3>Bedenkzeit vor jedem Wurf</h3><div class="row seg">${[0,3,5,8].map(v=>`<button class="${pref.lock===v?'on':''}" data-a="lock" data-v="${v}" style="padding:0 14px">${v?v+' s':'aus'}</button>`).join('')}</div>`,S?rot(active()):0)}
 function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
@@ -857,6 +857,7 @@ document.addEventListener('click',e=>{
   case 'col':setup.cols[+el.dataset.p]=el.dataset.c;return showStart();
   case 'kind':setup.bots[+el.dataset.p]=el.dataset.k==='1';if(setup.bots.slice(0,setup.n).every(Boolean))setup.bots[0]=false;return showStart();
   case 'snd':pref.sound=!pref.sound;savePref();return overlay();
+  case 'dicesnd':pref.dice=!pref.dice;savePref();return overlay();
   case 'theme':pref.theme=el.dataset.v;savePref();applyTheme();return overlay();
   case 'lock':pref.lock=+el.dataset.v;savePref();return overlay();
   case 'gbuild':case 'gsell':act(a,i);return;
