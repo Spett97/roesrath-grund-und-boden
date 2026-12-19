@@ -160,11 +160,17 @@ button:focus-visible{outline:3px solid #1f2630;outline-offset:2px}
 .mc i{display:block;width:100%;height:calc(var(--u)*.1);background:var(--g);margin-bottom:1px}
 .mc b{font-size:.9em;color:#2a8a49;font-weight:800}
 .mc.mo{opacity:.45}
+.blogo{background:#b5603f;border:3px solid #fbf3e4;border-radius:12px;padding:4px;box-shadow:0 0 0 2px #b5603f,0 5px 12px #0002;flex:none}
+.blogo div{border:2px solid #fbf3e4;border-radius:8px;padding:calc(var(--u)*.05) calc(var(--u)*.35);text-align:center;color:#fbf3e4;line-height:1}
+.blogo b{display:block;font-size:calc(var(--u)*.4);font-weight:800}
+.blogo span{display:block;font-size:calc(var(--u)*.12);font-weight:800;letter-spacing:.08em;margin-top:2px}
 .help{font-size:15px;line-height:1.45}
 .help li{margin:4px 0}
 </style>
 </head>
 <body>
+<div id="splash" style="position:fixed;inset:0;z-index:60;background:#fbf3e4;display:flex;align-items:center;justify-content:center;transition:opacity .6s"><img src="splash.jpg" alt="Rösropoly – Rösrath Edition" style="max-width:100%;max-height:100%;object-fit:contain"></div>
+<script>(function(){var s=document.getElementById("splash");function hide(){if(!s)return;s.style.opacity="0";setTimeout(function(){s&&s.remove();s=null},650)}setTimeout(hide,2600);s.addEventListener("click",hide)})();</script>
 <div id="board"></div>
 <div id="err" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#3a1f26;border:1px solid #a35;border-radius:14px;padding:12px 16px;color:#fde;font:15px Outfit,system-ui,sans-serif">Es ist ein Fehler aufgetreten. <button onclick="try{localStorage.removeItem('roesrath-gb-v1')}catch(e){}location.reload()" style="margin-left:10px;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#10151f;font-weight:800">Spiel neu starten</button></div>
 <script>addEventListener("error",function(){var e=document.getElementById("err");if(e)e.style.display="block"});</script>
@@ -558,7 +564,8 @@ function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:
  else if(ph==='debt'){const d=S.debts[0];mid=`<div class="msg"><div>Offen: <b>${fmt(d.amt)}</b> an ${d.to>=0?nm(d.to):'die Stadt'}. Tippe deine Grundstücke an, um Gebäude zu verkaufen oder zu beleihen.</div></div>`+msg;
   btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button><button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
  const pW=G.cw-2*G.h-4*G.gap,pH=G.ch-2*G.h-4*G.gap,sw=Math.abs(rot(p))===90,aw=sw?pH:pW,ah=sw?pW:pH;
- return `<div id="act" style="--c:${c};width:${aw}px;height:${ah}px;transform:translate(${G.cw/2-aw/2}px,${G.ch/2-ah/2}px) rotate(${rot(p)}deg)">${head}${mid}<div class="btns">${btn}</div></div>`;
+ const logo=`<div class="blogo" aria-hidden="true"><div><b>Rösropoly</b><span>Rösrath Edition</span></div></div>`;
+ return `<div id="act" style="--c:${c};width:${aw}px;height:${ah}px;transform:translate(${G.cw/2-aw/2}px,${G.ch/2-ah/2}px) rotate(${rot(p)}deg)">${logo}${head}${mid}<div class="btns">${btn}</div></div>`;
 }
 
 function render(){
