@@ -233,6 +233,9 @@ html.dark .ab button.lv{background:#263044}
 .mc{font-size:max(9px,calc(var(--u)*.12))!important}
 .help{font-size:15px;line-height:1.45}
 .help li{margin:4px 0}
+.twaive{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:14px 16px;border-radius:14px;border:3px dashed #b5603f;background:#fbf3e4;color:#3a2a20;text-align:left;font:inherit;min-height:64px}
+.twaive.on{border-style:solid;background:#b5603f;color:#fbf3e4}.twaive .ck{flex:0 0 34px;height:34px;border-radius:8px;border:3px solid currentColor;display:grid;place-items:center;font-size:22px;font-weight:900}
+.twaive b{display:block;font-size:20px}.twaive small{font-size:14px;opacity:.85}.twnote{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#b5603f;color:#fbf3e4;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -596,12 +599,18 @@ function act(kind,i){const p=S.own[i];if(p===undefined||!canManage(p))return;con
 
 /* ---------- Handeln ---------- */
 function tradable(i){const f=F[i];return f.t!=='st'||grp(f.g).every(j=>!hsOf(j))}
+function owed(a,b){if(a==null||b==null)return null;let amt=0,from=-1,to=-1;const d=S.rentDue;
+ if(d&&!S.out[d.p]&&((d.p===a&&d.o===b)||(d.p===b&&d.o===a))&&S.own[d.i]===d.o&&!S.mort[d.i]){amt+=d.amt;from=d.p;to=d.o}
+ S.debts.forEach(x=>{if((x.p===a&&x.to===b)||(x.p===b&&x.to===a)){if(from<0){from=x.p;to=x.to}if(x.p===from)amt+=x.amt}});
+ return amt>0?{amt,from,to}:null}
 function openTrade(){if(busy||!(S.phase==='roll'||S.phase==='end'||S.phase==='debt'))return;const me=S.phase==='debt'?S.debts[0].p:S.cur;if(S.out[me])return;const others=alive().filter(q=>q!==me);
- T={a:me,b:others.length===1?others[0]:null,ga:[],gb:[],ma:0,mb:0,step:'edit'};render()}
-function tradeDo(){const{a,b,ga,gb,ma,mb}=T;if(S.cash[a]<ma||S.cash[b]<mb)return;
+ T={a:me,b:others.length===1?others[0]:null,ga:[],gb:[],ma:0,mb:0,step:'edit',waive:false};render()}
+function tradeDo(){const{a,b,ga,gb,ma,mb}=T;if(S.cash[a]<ma||S.cash[b]<mb)return;const ow=T.waive?owed(a,b):null;
  ga.forEach(i=>S.own[i]=b);gb.forEach(i=>S.own[i]=a);S.cash[a]+=mb-ma;S.cash[b]+=ma-mb;
  log(`Handel zwischen ${nm(a)} und ${nm(b)} abgeschlossen.`);T=null;
  const prev=S.phase;ga.filter(i=>S.mort[i]).forEach(i=>charge(b,-1,fee10(i)));gb.filter(i=>S.mort[i]).forEach(i=>charge(a,-1,fee10(i)));
+ if(ow){const d=S.rentDue;if(d&&d.p===ow.from&&d.o===ow.to)S.rentDue=null;S.debts=S.debts.filter(x=>!(x.p===ow.from&&x.to===ow.to));log(`${nm(ow.to)} erlässt ${nm(ow.from)} die Miete (${fmt(ow.amt)}).`)}
+ if(prev==='debt'&&!S.debts.length)return settle();
  if(S.debts.length&&prev!=='debt'){S.resume=prev;S.phase='debt'}
  save();render()}
 
@@ -632,7 +641,8 @@ let botT=null;
 function isBot(p){return !!(S&&S.bot&&S.bot[p])}
 function botValue(p,i){const f=F[i];let v=f.price;if(f.t==='st'){const g=grp(f.g),mine=g.filter(j=>S.own[j]===p).length;if(mine===g.length-1)v*=1.5;else if(mine)v*=1.15}if(f.t==='rail')v*=1+.15*cnt(p,'rail');return v}
 function botTradeOk(t){const b=t.b,a=t.a;const get=t.ga.reduce((x,i)=>x+botValue(b,i),0)+t.ma,give=t.gb.reduce((x,i)=>{const f=F[i];let v=f.price;if(f.t==='st'){const g=grp(f.g);if(g.every(j=>S.own[j]===b))v*=3}return x+v},0)+t.mb;
- const completes=t.ga.some(i=>F[i].t==='st'&&grp(F[i].g).every(j=>S.own[j]===b||t.ga.includes(j)));return (completes&&get>=give*.9)||get>=give*1.15}
+ const ow=t.waive?owed(a,b):null;let get2=get,give2=give;if(ow){if(ow.to===b)give2+=ow.amt;else get2+=ow.amt}
+ const completes=t.ga.some(i=>F[i].t==='st'&&grp(F[i].g).every(j=>S.own[j]===b||t.ga.includes(j)));return (completes&&get2>=give2*.9)||get2>=give2*1.15}
 function botStep(){botT=null;if(!S||busy||screen||T||S.phase==='over')return;
  // owner claims rent
  const d=S.rentDue;if(d&&isBot(d.o)&&!d.botTried){d.botTried=true;if(Math.random()<.85){rentAct(d.o,'claim');schedBot();return}save()}
@@ -836,21 +846,21 @@ function showProp(i){const f=F[i],o=S.own[i],p=o===undefined?-1:o;
  if(p>=0&&!own&&S.phase!=='over'&&!S.out[p])hint+='<p style="font-size:14px">Bauen und Beleihen geht, sobald gerade niemand würfelt, fährt oder versteigert.</p>';
  showOv(`${propCard(i)}${hint}<div class="row" style="margin-top:14px;justify-content:center">${b}<button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p>=0?p:active()))}
 function tval(sel){return sel.reduce((a,i)=>a+(S.mort[i]?F[i].price/2:F[i].price)+hsOf(i)*(F[i].g?HC[F[i].g]:0),0)}
-function showTrade(){const{a,b,ga,gb,ma,mb,step}=T,others=alive().filter(q=>q!==a);
+function showTrade(){const{a,b,ga,gb,ma,mb,step}=T,others=alive().filter(q=>q!==a);const ow=owed(a,b);if(!ow)T.waive=false;const wv=T.waive&&ow;
  const list=(p,sel,side)=>{const ids=F.map((f,i)=>S.own[i]===p?i:-1).filter(i=>i>=0);if(!ids.length)return '<p style="font-size:14px;color:var(--mute)">keine Grundstücke</p>';
   return `<div class="tgrid">${ids.map(i=>{const f=F[i],on=sel.includes(i),ok=tradable(i);return `<button class="tc ${on?'on':''}" data-a="tsel" data-side="${side}" data-i="${i}" ${ok?'':'disabled'}><i style="background:${f.t==='st'?GC[f.g]:'#b9c0c8'}"></i><b>${f.name}</b><span>${ok?(S.mort[i]?'beliehen · +10 % Zinsen':fmt(f.price)):'erst Häuser verkaufen'}</span>${on?'<em>✓</em>':''}</button>`}).join('')}</div>`};
  const money=(side,v)=>`<div class="money"><button data-a="tm" data-side="${side}" data-d="-100">−100</button><button data-a="tm" data-side="${side}" data-d="-10">−10</button><b>${fmt(v)}</b><button data-a="tm" data-side="${side}" data-d="10">+10</button><button data-a="tm" data-side="${side}" data-d="100">+100</button></div>`;
- const sum=(sel,m)=>[...sel.map(i=>esc(plain(F[i].name))),m?fmt(m):''].filter(Boolean).join(' + ')||'nichts';
- const va=tval(ga)+ma,vb=tval(gb)+mb;
- const summary=b==null?'':`<div class="tsum"><div style="--c:${PC[a]}"><small>${nm(a)} gibt</small><b>${sum(ga,ma)}</b><span>Wert ${fmt(va)}</span></div><div class="tx">⇄</div><div style="--c:${PC[b]}"><small>${nm(b)} gibt</small><b>${sum(gb,mb)}</b><span>Wert ${fmt(vb)}</span></div></div>`;
+ const sum=(sel,m,who)=>[...sel.map(i=>esc(plain(F[i].name))),m?fmt(m):'',wv&&ow.to===who?`Miete erlassen (${fmt(ow.amt)})`:''].filter(Boolean).join(' + ')||'nichts';
+ const va=tval(ga)+ma+(wv&&ow.to===a?ow.amt:0),vb=tval(gb)+mb+(wv&&ow.to===b?ow.amt:0);
+ const summary=b==null?'':`<div class="tsum"><div style="--c:${PC[a]}"><small>${nm(a)} gibt</small><b>${sum(ga,ma,a)}</b><span>Wert ${fmt(va)}</span></div><div class="tx">⇄</div><div style="--c:${PC[b]}"><small>${nm(b)} gibt</small><b>${sum(gb,mb,b)}</b><span>Wert ${fmt(vb)}</span></div></div>`;
  if(step==='edit'){
   showOv(`<h2>Handeln</h2>${others.length>1?`<p>Mit wem handelst du?</p><div class="row seg">${others.map(q=>`<button class="${b===q?'on':''}" data-a="tpartner" data-q="${q}" style="padding:0 14px">${nm(q)}</button>`).join('')}</div>`:''}
-  ${b==null?'':`<div class="tl" style="margin-top:12px"><div class="col" style="border-top:5px solid ${PC[a]}"><h4 style="color:${PC[a]}">Du gibst (${nm(a)})</h4>${list(a,ga,'a')}<h4 style="margin-top:10px">Geld</h4>${money('a',ma)}</div><div class="col" style="border-top:5px solid ${PC[b]}"><h4 style="color:${PC[b]}">Du bekommst (von ${nm(b)})</h4>${list(b,gb,'b')}<h4 style="margin-top:10px">Geld</h4>${money('b',mb)}</div></div>${summary}`}
-  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="b s" data-a="tcancel">Abbrechen</button><button class="b w" data-a="toffer" ${b==null||(!ga.length&&!gb.length&&!ma&&!mb)?'disabled':''}>Angebot an ${b==null?'…':nm(b)} geben</button></div>`,rot(a));
+  ${b==null?'':`<div class="tl" style="margin-top:12px"><div class="col" style="border-top:5px solid ${PC[a]}"><h4 style="color:${PC[a]}">Du gibst (${nm(a)})</h4>${list(a,ga,'a')}<h4 style="margin-top:10px">Geld</h4>${money('a',ma)}</div><div class="col" style="border-top:5px solid ${PC[b]}"><h4 style="color:${PC[b]}">Du bekommst (von ${nm(b)})</h4>${list(b,gb,'b')}<h4 style="margin-top:10px">Geld</h4>${money('b',mb)}</div></div>${ow?`<button class="twaive ${T.waive?'on':''}" data-a="twaive"><span class="ck">${T.waive?'✓':''}</span><span><b>Miete erlassen</b><small>${nm(ow.to)} verzichtet auf ${fmt(ow.amt)} offene Miete von ${nm(ow.from)}</small></span></button>`:''}${summary}`}
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="b s" data-a="tcancel">Abbrechen</button><button class="b w" data-a="toffer" ${b==null||(!ga.length&&!gb.length&&!ma&&!mb&&!wv)?'disabled':''}>Angebot an ${b==null?'…':nm(b)} geben</button></div>`,rot(a));
  }else{
   const ok=S.cash[a]>=ma&&S.cash[b]>=mb;
   const fees=[...ga.filter(i=>S.mort[i]).map(i=>`${nm(b)} zahlt ${fmt(fee10(i))} Zinsen für ${esc(plain(F[i].name))}`),...gb.filter(i=>S.mort[i]).map(i=>`${nm(a)} zahlt ${fmt(fee10(i))} Zinsen für ${esc(plain(F[i].name))}`)];
-  showOv(`<h2 style="color:${PC[b]}">${nm(b)}, ein Angebot von ${nm(a)}!</h2>${summary}${fees.length?`<p style="font-size:14px">${fees.join(' · ')}</p>`:''}${ok?'':'<p style="color:#a8461f">Einer von euch hat nicht genug Geld dafür.</p>'}
+  showOv(`<h2 style="color:${PC[b]}">${nm(b)}, ein Angebot von ${nm(a)}!</h2>${summary}${wv?`<p class="twnote">Mit diesem Handel ist die offene Miete von ${fmt(ow.amt)} erlassen.</p>`:''}${fees.length?`<p style="font-size:14px">${fees.join(' · ')}</p>`:''}${ok?'':'<p style="color:#a8461f">Einer von euch hat nicht genug Geld dafür.</p>'}
   <div class="row" style="margin-top:14px;justify-content:center"><button class="b big r" data-a="tno">Ablehnen</button><button class="b big" style="--c:#3f9a5c" data-a="tyes" ${ok?'':'disabled'}>Annehmen</button></div>`,rot(b));
  }
 }
@@ -861,7 +871,7 @@ function clickH(e){
  const el=e.target.closest('[data-a],[data-f]');if(!el)return;
  if(el.dataset.f!=null&&!el.dataset.a){if(S&&!screen&&!T){pop=+el.dataset.f;render()}return}
  const a=el.dataset.a,i=+el.dataset.i;
- if(!T&&['tpartner','tsel','tm','tcancel','tno','toffer','tyes'].includes(a))return render();
+ if(!T&&['tpartner','tsel','tm','tcancel','tno','toffer','tyes','twaive'].includes(a))return render();
  switch(a){
   case 'n':setup.n=+el.dataset.n;fixCars();return showStart();
   case 'car':setup.cars[+el.dataset.p]=el.dataset.c;return showStart();
@@ -906,6 +916,7 @@ function clickH(e){
   case 'tcancel':case 'tno':if(a==='tno')log(`${nm(T.b)} lehnt das Angebot ab.`);T=null;return render();
   case 'toffer':T.step='offer';if(S.bot&&S.bot[T.b]){const yes=botTradeOk(T);if(yes)return tradeDo();log(`${nm(T.b)} lehnt das Angebot ab.`);T=null;return render()}return overlay();
   case 'tyes':return tradeDo();
+  case 'twaive':T.waive=!T.waive;return overlay();
  }
 }
 let recN=[];
