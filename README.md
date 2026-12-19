@@ -1,4 +1,4 @@
-# Rösrather Grund & Boden
+# Rösropoly – Die Rösrath-Edition
 
 Grundstücks-Brettspiel für 2–4 Spieler an einem flach liegenden iPad – Rösrath-Edition.
 

@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Grund &amp; Boden">
+<meta name="apple-mobile-web-app-title" content="Rösropoly">
 <meta name="theme-color" content="#e7ebe6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Rösrather Grund &amp; Boden</title>
-<meta name="claude:search" content="Rösrather Grund & Boden: Grundstücks-Brettspiel für 2–4 Spieler an einem flach liegenden iPad. Ortsteile von Rösrath kaufen, Fertighäuser und Mehrfamilienhäuser bauen, Miete kassieren, handeln, bis alle anderen pleite sind. Spielfiguren sind Autos.">
+<title>Rösropoly</title>
+<meta name="claude:search" content="Rösropoly: Grundstücks-Brettspiel für 2–4 Spieler an einem flach liegenden iPad. Ortsteile von Rösrath kaufen, Fertighäuser und Mehrfamilienhäuser bauen, Miete kassieren, handeln, bis alle anderen pleite sind. Spielfiguren sind Autos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -588,7 +588,7 @@ function showDash(p){const{w,liq}=worth(p),n=Object.values(S.own).filter(o=>o===
  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p))}
 function showStart(){screen='start';const s=setup,saved=load();
  const used=s.cars.slice(0,s.n);
- showOv(`<div class="row" style="gap:14px;flex-wrap:nowrap"><img src="icons/icon-192.png" alt="" style="width:64px;height:64px;border-radius:15px"><h2 style="margin:0">Rösrather Grund &amp; Boden</h2></div><p>Kauft Rösrath Stück für Stück – von der Carl-Orff-Straße bis Menzlingen. Wer zuletzt nicht pleite ist, gewinnt.</p>
+ showOv(`<div class="row" style="gap:14px;flex-wrap:nowrap"><img src="icons/icon-192.png" alt="" style="width:64px;height:64px;border-radius:15px"><h2 style="margin:0">Rösropoly <span style="font-size:.6em;color:var(--mute);font-weight:600">Die Rösrath-Edition</span></h2></div><p>Kauft Rösrath Stück für Stück – von der Carl-Orff-Straße bis Menzlingen. Wer zuletzt nicht pleite ist, gewinnt.</p>
  ${saved&&saved.phase!=='over'?`<div class="row" style="margin-top:12px"><button class="b w" data-a="resume" style="--c:#fff">Gespeichertes Spiel fortsetzen</button></div>`:''}
  <h3>Wie viele spielen mit?</h3><div class="row seg">${[2,3,4].map(n=>`<button class="${s.n===n?'on':''}" data-a="n" data-n="${n}">${n}</button>`).join('')}</div>
  ${[...Array(s.n).keys()].map(i=>`<div class="pl" style="--c:${s.cols[i]}"><div class="row"><b style="color:${s.cols[i]};min-width:84px">${{b:'Unten',l:'Links',t:'Oben',r:'Rechts'}[SEATS[s.n][i]]}</b><input data-name="${i}" maxlength="14" placeholder="Spieler ${i+1}" value="${esc(s.names[i])}" autocomplete="off"></div>
