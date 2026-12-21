@@ -522,6 +522,7 @@ function land(p,dblRent){
  else if(f.t==='tick'||f.t==='nach'){
   const d=f.t,k=S.deck[d][S.dp[d]%S.deck[d].length];S.dp[d]++;
   S.card={d,k};S.phase='card';save();return render();
+ }else if(f.t==='jail'){log(`${nm(p)} ist nur zu Besuch bei der Polizeiwache – alles gut.`)
  }else if(f.t==='gojail'){log(`${nm(p)} muss in die Polizeiwache Untereschbach!`);toJail(p)}
  settle();
 }
