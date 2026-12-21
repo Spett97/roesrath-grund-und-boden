@@ -443,7 +443,7 @@ function rentOf(i,roll){const f=F[i],o=S.own[i];
 function charge(p,to,amt){if(amt<=0)return true;
  if(S.cash[p]>=amt&&!S.debts.some(d=>d.p===p)){S.cash[p]-=amt;if(to>=0)S.cash[to]+=amt;else S.pot=(S.pot||0)+amt;return true}
  S.debts.push({p,to,amt});return false}
-function waiveB(){const d=S.rentDue;return d&&!S.out[d.o]&&!S.out[d.p]?`<button class="b" style="--c:#b5603f" data-a="waiverent">${nm(d.o)}: Miete erlassen (${fmt(d.amt)})</button>`:''}
+function waiveB(){const d=S.rentDue;return d&&!S.out[d.o]&&!S.out[d.p]&&!S.jail[d.o]?`<button class="b" style="--c:#b5603f" data-a="waiverent">${nm(d.o)}: Miete erlassen (${fmt(d.amt)})</button>`:''}
 function mgr(){if(!S||S.phase==='over')return -1;if(S.phase==='debt')return S.debts.length?S.debts[0].p:-1;if(['roll','end','buy'].includes(S.phase))return S.cur;return -1}
 function active(){return S.phase==='debt'&&S.debts.length?S.debts[0].p:S.cur}
 function alive(){return S.out.map((o,i)=>o?-1:i).filter(i=>i>=0)}
@@ -501,6 +501,7 @@ function land(p,dblRent){
   if(o===undefined){S.phase='buy';S.buyI=i;save();return render()}
   if(o!==p){
    if(S.mort[i]){log(`${esc(plain(f.name))} ist beliehen – keine Miete.`);lastExpire={o,mort:true}}
+   else if(!S.out[o]&&S.jail[o]){log(`${nm(o)} sitzt in der Polizeiwache – keine Miete.`)}
    else if(!S.out[o]){let r=rentOf(i,S.dice[0]+S.dice[1]);if(dblRent)r*=2;if(S.rentDue&&S.rentDue.p===p){log(`Die offene Miete für ${esc(plain(F[S.rentDue.i].name))} ist verfallen.`);lastExpire=S.rentDue}S.rentDue={p,o,amt:r,i,t0:Date.now()};log(`${nm(p)} landet auf ${esc(plain(f.name))}.`)}
   }
  }else if(f.t==='park'){if(S.pot>0){const g=S.pot;S.cash[p]+=g;S.pot=0;log(`${nm(p)} kassiert den McDonald’s-Topf: +${fmt(g)}!`)}else log(`${nm(p)} macht Pause bei McDonald’s – der Topf ist leer.`)}
@@ -564,9 +565,11 @@ function bankrupt(){if(S.phase!=='debt')return;const d=S.debts[0],p=d.p,to=(d.to
 
 function rentAct(who,kind){// kind: claim (owner) | pay (payer)
  if(!S||S.out[who])return;
+ if(kind==='claim'&&S.jail[who]){toast(who,'In der Polizeiwache gibt’s keine Miete','#a8461f');return}
  if(busy||['rolling','moving','card'].includes(S.phase)){const d0=S.rentDue;if(d0&&((kind==='claim'&&d0.o===who)||(kind==='pay'&&d0.p===who))){pendClaim={who,kind};toast(who,'Gemerkt – wird gleich kassiert','#3c4450')}else toast(who,lastExpire&&lastExpire.o===who?'Zu spät – es wurde schon gewürfelt':'Gerade ist keine Miete offen','#a8461f');return}
  if(!['roll','end','buy','debt'].includes(S.phase)){toast(who,'Gerade nicht möglich','#a8461f');return}
  let d=S.rentDue;
+ if(d&&S.jail[d.o]&&kind==='pay'){toast(who,'Besitzer sitzt in der Wache – keine Miete','#3c4450');return}
  if(d&&S.own[d.i]!==d.o){if(S.own[d.i]==null||S.mort[d.i]){S.rentDue=d=null}else d.o=S.own[d.i]}
  if(!d||S.out[d.p]||S.out[d.o]||(kind==='claim'&&d.o!==who)||(kind==='pay'&&d.p!==who)){
   if(d&&(S.out[d.p]||S.out[d.o]))S.rentDue=null;
@@ -722,7 +725,7 @@ function pcard(p){const[x,y]=seatXY(S.seat[p]),on=p===active()&&S.phase!=='over'
  const debt=S.debts.filter(d=>d.p===p).reduce((a,d)=>a+d.amt,0);if(debt)tags.push(`<b>Schulden ${fmt(debt)}</b>`);
  const narrow=cardLen(S.seat[p])<G.u*7.5;
  return `<div class="pc ${on?'on':''} ${S.out[p]?'out':''} ${S.phase==='auction'?'auc':''} ${narrow?'narrow':''}" data-a="dash" data-p="${p}" role="button" style="--c:${PC[p]};width:${cardLen(S.seat[p])}px;height:${G.h}px;transform:translate(${x-cardLen(S.seat[p])/2}px,${y-G.h/2}px) rotate(${ANG[S.seat[p]]}deg)">
- <div class="r1"><div class="car">${car(S.cars[p],PC[p])}</div><div class="n">${nm(p)}${S.bot&&S.bot[p]?' <small class="botb">Computer</small>':''}</div><div class="tags">${tags.join(' · ')}</div><div class="cash" id="cash${p}">${fmt(S.cash[p])}<small>Übersicht ›</small></div>${S.out[p]?'':S.phase==='auction'?aucBtns(p):`<button class="claim" data-a="claim" data-p="${p}">Miete kassieren</button>`}</div>${chips(p)}</div>`}
+ <div class="r1"><div class="car">${car(S.cars[p],PC[p])}</div><div class="n">${nm(p)}${S.bot&&S.bot[p]?' <small class="botb">Computer</small>':''}</div><div class="tags">${tags.join(' · ')}</div><div class="cash" id="cash${p}">${fmt(S.cash[p])}<small>Übersicht ›</small></div>${S.out[p]?'':S.phase==='auction'?aucBtns(p):`<button class="claim" data-a="claim" data-p="${p}" ${S.jail[p]?'disabled':''}>${S.jail[p]?'In der Wache':'Miete kassieren'}</button>`}</div>${chips(p)}</div>`}
 function aucBtns(p){const a=S.auc;if(!a.in.includes(p))return '<div class="ab"><span>ausgestiegen</span></div>';if(a.lead===p)return '<div class="ab"><span>Höchstgebot!</span></div>';
  if(S.bot&&S.bot[p])return '<div class="ab"><span>überlegt …</span></div>';
  if(a.lead<0){const m=a.min||minBid(a.i);return `<div class="ab"><button data-a="bid" data-p="${p}" data-v="0" ${m>S.cash[p]?'disabled':''}>${fmt(m)} bieten</button><button class="lv" data-a="leave" data-p="${p}">Raus</button></div>`}
@@ -817,10 +820,10 @@ function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12p
 function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
 <li><b>Würfeln &amp; fahren.</b> Über Los gibt es 200 €, genau auf Los das Doppelte: 400 €. Bei einem Pasch darfst du nochmal; beim dritten Pasch in Folge geht es in die Polizeiwache Untereschbach.</li>
 <li><b>Kaufen.</b> Landest du auf einem freien Grundstück, Bahnhof oder Versorger, darfst du es kaufen. Sonst wird es sofort versteigert – alle dürfen mitbieten.</li>
-<li><b>Miete.</b> Landet jemand auf deinem Besitz, musst du selbst „Miete kassieren“ tippen – bis der nächste Spieler gewürfelt hat. Ehrliche Mieter tippen „Miete zahlen“. Gehört jemandem eine ganze Farbgruppe, verdoppelt sich die Grundmiete.</li>
+<li><b>Miete.</b> Landet jemand auf deinem Besitz, musst du selbst „Miete kassieren“ tippen (nicht, solange du in der Polizeiwache sitzt) – bis der nächste Spieler gewürfelt hat. Ehrliche Mieter tippen „Miete zahlen“. Gehört jemandem eine ganze Farbgruppe, verdoppelt sich die Grundmiete.</li>
 <li><b>Bauen.</b> Mit einer kompletten Farbgruppe baust du Fertighäuser (max. 4), danach ein Mehrfamilienhaus. Gleichmäßig bauen! Bauen geht nur, wenn dein Auto auf der Straße steht – „Ganze Gruppe bebauen“, wenn es auf einer Straße der Gruppe steht. Grundstück antippen.</li>
 <li><b>Beleihen.</b> Bringt den halben Kaufpreis, dafür keine Miete. Auslösen kostet 10 % mehr.</li>
-<li><b>Polizeiwache Untereschbach.</b> Pro Zug ein Wurf auf einen Pasch, höchstens 3 Züge lang. Vor dem Wurf darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Zug: 50 € zahlen und mit diesem Wurf losfahren. Miete kassieren, bauen und handeln geht auch aus der Wache.</li>
+<li><b>Polizeiwache Untereschbach.</b> Pro Zug ein Wurf auf einen Pasch, höchstens 3 Züge lang. Vor dem Wurf darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Zug: 50 € zahlen und mit diesem Wurf losfahren. Bauen und handeln geht auch aus der Wache – Miete kassieren nicht.</li>
 <li><b>Handeln.</b> Grundstücke und Geld tauschen, solange in der Gruppe nichts gebaut ist.</li>
 <li><b>Pleite.</b> Kannst du nicht zahlen, verkaufe Gebäude oder beleihe. Reicht das nicht, bist du raus. Der Letzte gewinnt.</li></ul>
 <div class="row" style="justify-content:flex-end"><button class="b w" data-a="${S?'close':'back'}" style="--c:#fff">Zurück</button></div>`,S?rot(active()):0)}
