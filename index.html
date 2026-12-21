@@ -478,7 +478,7 @@ function locked(){return Date.now()<lockUntil}
 function setLock(){if(!pref.lock){lockUntil=0;return}lockUntil=Date.now()+pref.lock*1000;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{if(S&&!busy)render()},pref.lock*1000+30)}
 function canRoll(){if(busy||!S||locked())return false;const p=S.cur;return S.phase==='roll'||(S.phase==='end'&&S.again&&!S.jail[p]&&!S.out[p])}
 function doRoll(){if(!canRoll())return;
- pendClaim=null;if(S.rentDue&&S.rentDue.p!==S.cur){log(`Zu spät – die Miete für ${esc(plain(F[S.rentDue.i].name))} ist verfallen.`);lastExpire=S.rentDue;S.rentDue=null}
+ pendClaim=null;if(S.rentDue){log(`Zu spät – die Miete für ${esc(plain(F[S.rentDue.i].name))} ist verfallen.`);lastExpire=S.rentDue;S.rentDue=null}
  S.dice=[rnd(),rnd()];S.phase='rolling';save();busy=true;render();snd('dice');
  let n=0;const tick=()=>{const d=$('dice');if(d)d.innerHTML=die(rnd(),'')+die(rnd(),'');
   if(++n<7)setTimeout(tick,75);else{busy=false;afterRoll()}};
