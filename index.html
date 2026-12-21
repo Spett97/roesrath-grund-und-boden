@@ -416,6 +416,9 @@ function undoStep(){let h=[];try{h=JSON.parse(localStorage.getItem(KEY+'-hist'))
 window.undoStep=undoStep;
 function migrate(s){if(!s||!s.n||!Array.isArray(s.cash))return null;s.v=5;s.pot=s.pot||0;s.bot=s.bot||Array(s.n).fill(false);s.debts=s.debts||[];s.log=s.log||[];
  ['tick','nach'].forEach(d=>{const L=(d==='tick'?TICK:NACH).length;s.deck[d]=(s.deck[d]||[]).filter(k=>k<L);const have=new Set(s.deck[d].concat((s.fc||[]).filter(c=>c[1]===d).map(c=>c[2])));for(let k=0;k<L;k++)if(!have.has(k))s.deck[d].push(k)});
+ s.own=s.own||{};s.hs=s.hs||{};s.mort=s.mort||{};s.out=s.out||Array(s.n).fill(false);
+ Object.keys(s.own).forEach(i=>{const o=s.own[i];if(o==null||s.out[o]){delete s.own[i];delete s.hs[i];delete s.mort[i]}});
+ Object.keys(s.mort).forEach(i=>{if(s.own[i]==null)delete s.mort[i]});Object.keys(s.hs).forEach(i=>{if(s.own[i]==null)delete s.hs[i]});
  return s}
 function load(){for(const k of [KEY,KEY+'-bak']){try{const s=migrate(JSON.parse(localStorage.getItem(k)));if(s)return s}catch(e){}}return null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
