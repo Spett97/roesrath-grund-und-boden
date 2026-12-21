@@ -421,7 +421,12 @@ function migrate(s){if(!s||!s.n||!Array.isArray(s.cash))return null;s.v=5;s.pot=
  if(!s.fix1){s.fix1=1;(s.log||[]).forEach(l=>{const m=/Zinsen \(10 %\) für das beliehene (.+)\.$/.exec(String(l));if(!m)return;F.forEach((f,i)=>{if(f.name&&esc(plain(f.name))===m[1]&&s.mort[i]){delete s.own[i];delete s.hs[i];delete s.mort[i]}})})}
  Object.keys(s.mort).forEach(i=>{if(s.own[i]==null)delete s.mort[i]});Object.keys(s.hs).forEach(i=>{if(s.own[i]==null)delete s.hs[i]});
  return s}
-function load(){for(const k of [KEY,KEY+'-bak']){try{const s=migrate(JSON.parse(localStorage.getItem(k)));if(s)return s}catch(e){}}return null}
+function fixOld(s){try{if(s.fix2)return s;s.fix2=1;const outs=s.out.map((o,p)=>o?p:-1).filter(p=>p>=0);if(!outs.length)return s;
+ let h=[];try{h=JSON.parse(localStorage.getItem(KEY+'-hist'))||[]}catch(e){}
+ outs.forEach(x=>{for(let k=h.length-1;k>=0;k--){let o;try{o=JSON.parse(h[k])}catch(e){continue}if(!o||!o.out||o.out[x])continue;
+  Object.keys(o.own||{}).forEach(i=>{if(o.own[i]===x&&s.own[i]!=null&&s.own[i]!==x){delete s.own[i];delete s.hs[i];delete s.mort[i]}});break}});
+ }catch(e){}return s}
+function load(){for(const k of [KEY,KEY+'-bak']){try{const s=migrate(JSON.parse(localStorage.getItem(k)));if(s)return fixOld(s)}catch(e){}}return null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 function newGame(){prevCash=null;
@@ -853,6 +858,7 @@ function showProp(i){const f=F[i],o=S.own[i],p=o===undefined?-1:o;
    b+=`<button class="b" style="--c:#3f9a5c" data-a="build" data-i="${i}" ${canBuild(i,p)?'':'disabled'}>${h>=5?'Voll bebaut':(h===4?'Mehrfamilienhaus':'Fertighaus')+' bauen (−'+HC[f.g]+' €)'}</button>`;
    b+=`<button class="b s" data-a="sell" data-i="${i}" ${canSell(i,p)?'':'disabled'}>${h===5?'Mehrfamilienhaus zurückbauen → 4 Fertighäuser':'Fertighaus verkaufen'} (+${HC[f.g]/2} €)</button>`;
    if(hasSet(p,f.g)){const lvl=Math.min(...g.map(hsOf)),ev=g.every(j=>hsOf(j)===lvl);b+=`<button class="b" style="--c:#2f7a4a" data-a="gbuild" data-i="${i}" ${canGrpBuild(i,p)?'':'disabled'}>${ev?`Ganze Gruppe ${lvl>=4?'→ Mehrfamilienhäuser':'bebauen'}`:'Gruppe ausgleichen'} (−${fmt(grpBuildCost(f.g))})</button><button class="b s" data-a="gsell" data-i="${i}" ${canGrpSell(i,p)?'':'disabled'}>Ganze Gruppe: je ein Gebäude verkaufen (+${fmt(HC[f.g]/2*n)})</button>`}}
+  b+=`<button class="b s" data-a="giveback" data-i="${i}" ${canManage(p)&&S.phase!=='debt'?'':'disabled'}>An die Stadt zurückgeben</button>`;
   b+=S.mort[i]?`<button class="b s" data-a="unmort" data-i="${i}" ${canUnmort(i,p)?'':'disabled'}>Auslösen (−${unm(f.price)} €)</button>`:`<button class="b s" data-a="mort" data-i="${i}" ${canMort(i,p)?'':'disabled'}>Beleihen (+${f.price/2} €)</button>`;
  }
  let hint='';if(own&&f.t==='st'&&!hasSet(p,f.g))hint='<p style="font-size:14px">Bauen geht erst, wenn dir die ganze Farbgruppe gehört.</p>';
@@ -926,6 +932,7 @@ function clickH(e){
   case 'bankrupt':if(S.phase==='debt'&&isBot(S.debts[0].p))return bankrupt();screen='confirmbank';return overlay();
   case 'bankyes':screen=null;hideOv();return bankrupt();
   case 'build':case 'sell':case 'mort':case 'unmort':act(a,i);return;
+  case 'giveback':{const p=S.own[i];if(p==null||!canManage(p)||S.phase==='debt')return;delete S.own[i];delete S.hs[i];delete S.mort[i];log(`${nm(p)} gibt ${esc(plain(F[i].name))} an die Stadt zurück – wieder frei zu kaufen.`);save();pop=null;return render()}
   case 'trade':return openTrade();
   case 'bid':e.stopPropagation();return bid(+el.dataset.p,+el.dataset.v);
   case 'leave':e.stopPropagation();return leave(+el.dataset.p);
