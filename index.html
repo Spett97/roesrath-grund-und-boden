@@ -236,6 +236,7 @@ html.dark .ab button.lv{background:#263044}
 .twaive{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:14px 16px;border-radius:14px;border:3px dashed #b5603f;background:#fbf3e4;color:#3a2a20;text-align:left;font:inherit;min-height:64px}
 .twaive.on{border-style:solid;background:#b5603f;color:#fbf3e4}.twaive .ck{flex:0 0 34px;height:34px;border-radius:8px;border:3px solid currentColor;display:grid;place-items:center;font-size:22px;font-weight:900}
 .twaive b{display:block;font-size:20px}.twaive small{font-size:14px;opacity:.85}.twnote{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#b5603f;color:#fbf3e4;font-weight:700;text-align:center}
+.claim.fg{margin-left:6px;background:#b5603f;color:#fbf3e4;border-color:#7a3f26}.claim.fg small{display:block;font-size:.8em;opacity:.85}
 </style>
 </head>
 <body>
@@ -443,6 +444,9 @@ function rentOf(i,roll){const f=F[i],o=S.own[i];
 function charge(p,to,amt){if(amt<=0)return true;
  if(S.cash[p]>=amt&&!S.debts.some(d=>d.p===p)){S.cash[p]-=amt;if(to>=0)S.cash[to]+=amt;else S.pot=(S.pot||0)+amt;return true}
  S.debts.push({p,to,amt});return false}
+function forgB(p){if(S.phase==='over')return '';const d=S.rentDue;
+ if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===p)return `<button class="claim fg" data-a="forgive" data-p="${p}">Schuld erlassen<small>${fmt(S.debts[0].amt)}</small></button>`;
+ if(d&&d.o===p&&!S.out[d.p]&&!S.jail[p]&&S.phase!=='debt')return `<button class="claim fg" data-a="waiverent" data-p="${p}">Miete erlassen<small>${fmt(d.amt)}</small></button>`;return ''}
 function waiveB(){const d=S.rentDue;return d&&!S.out[d.o]&&!S.out[d.p]&&!S.jail[d.o]?`<button class="b" style="--c:#b5603f" data-a="waiverent">${nm(d.o)}: Miete erlassen (${fmt(d.amt)})</button>`:''}
 function mgr(){if(!S||S.phase==='over')return -1;if(S.phase==='debt')return S.debts.length?S.debts[0].p:-1;if(['roll','end','buy'].includes(S.phase))return S.cur;return -1}
 function active(){return S.phase==='debt'&&S.debts.length?S.debts[0].p:S.cur}
@@ -725,7 +729,7 @@ function pcard(p){const[x,y]=seatXY(S.seat[p]),on=p===active()&&S.phase!=='over'
  const debt=S.debts.filter(d=>d.p===p).reduce((a,d)=>a+d.amt,0);if(debt)tags.push(`<b>Schulden ${fmt(debt)}</b>`);
  const narrow=cardLen(S.seat[p])<G.u*7.5;
  return `<div class="pc ${on?'on':''} ${S.out[p]?'out':''} ${S.phase==='auction'?'auc':''} ${narrow?'narrow':''}" data-a="dash" data-p="${p}" role="button" style="--c:${PC[p]};width:${cardLen(S.seat[p])}px;height:${G.h}px;transform:translate(${x-cardLen(S.seat[p])/2}px,${y-G.h/2}px) rotate(${ANG[S.seat[p]]}deg)">
- <div class="r1"><div class="car">${car(S.cars[p],PC[p])}</div><div class="n">${nm(p)}${S.bot&&S.bot[p]?' <small class="botb">Computer</small>':''}</div><div class="tags">${tags.join(' · ')}</div><div class="cash" id="cash${p}">${fmt(S.cash[p])}<small>Übersicht ›</small></div>${S.out[p]?'':S.phase==='auction'?aucBtns(p):`<button class="claim" data-a="claim" data-p="${p}" ${S.jail[p]?'disabled':''}>${S.jail[p]?'In der Wache':'Miete kassieren'}</button>`}</div>${chips(p)}</div>`}
+ <div class="r1"><div class="car">${car(S.cars[p],PC[p])}</div><div class="n">${nm(p)}${S.bot&&S.bot[p]?' <small class="botb">Computer</small>':''}</div><div class="tags">${tags.join(' · ')}</div><div class="cash" id="cash${p}">${fmt(S.cash[p])}<small>Übersicht ›</small></div>${S.out[p]?'':S.phase==='auction'?aucBtns(p):`<button class="claim" data-a="claim" data-p="${p}" ${S.jail[p]?'disabled':''}>${S.jail[p]?'In der Wache':'Miete kassieren'}</button>${forgB(p)}`}</div>${chips(p)}</div>`}
 function aucBtns(p){const a=S.auc;if(!a.in.includes(p))return '<div class="ab"><span>ausgestiegen</span></div>';if(a.lead===p)return '<div class="ab"><span>Höchstgebot!</span></div>';
  if(S.bot&&S.bot[p])return '<div class="ab"><span>überlegt …</span></div>';
  if(a.lead<0){const m=a.min||minBid(a.i);return `<div class="ab"><button data-a="bid" data-p="${p}" data-v="0" ${m>S.cash[p]?'disabled':''}>${fmt(m)} bieten</button><button class="lv" data-a="leave" data-p="${p}">Raus</button></div>`}
@@ -741,14 +745,14 @@ function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:
  const trade=S.out[p]?'':`<button class="b s" data-a="trade">Handeln</button>`;
  if(ph==='over'){head=`<div><div class="who"><span>${nm(S.winner)}</span> gewinnt!</div><div class="sub">Alle anderen sind pleite.</div></div>`;btn=`<button class="b w" data-a="menu">Neues Spiel</button>`;mid=dice}
  else if(ph==='roll'&&S.jail[p]){mid=dice+msg;btn=rollBtn('Pasch versuchen',false)+`<button class="b s" data-a="payjail" ${S.cash[p]<50?'disabled':''}>50 € zahlen</button>${S.free[p]?'<button class="b s" data-a="free">Freifahrtschein</button>':''}`+trade}
- else if(ph==='roll'||ph==='rolling'||ph==='moving'){mid=dice+msg;btn=rollBtn('Würfeln',ph!=='roll'||busy)+(ph==='roll'?(S.rentDue&&!S.out[S.rentDue.p]?`<button class="b s" data-a="payrent">${nm(S.rentDue.p)}: Miete zahlen</button>`:'')+waiveB()+trade:'')}
+ else if(ph==='roll'||ph==='rolling'||ph==='moving'){mid=dice+msg;btn=rollBtn('Würfeln',ph!=='roll'||busy)+(ph==='roll'?(S.rentDue&&!S.out[S.rentDue.p]?`<button class="b s" data-a="payrent">${nm(S.rentDue.p)}: Miete zahlen</button>`:'')+trade:'')}
  else if(ph==='auction'){const a=S.auc,g=F[a.i];head=`<div><div class="who">Versteigerung</div><div class="sub">Alle bieten an ihrer eigenen Spielerkarte</div></div>`;mid=`<div class="mini"><i style="background:${g.t==='st'?GC[g.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${g.name}</b><br>Kaufpreis ${fmt(g.price)}</div></div><div class="who" style="font-size:calc(var(--u)*.42)">${a.lead>=0?`${fmt(a.bid)} <span style="color:${PC[a.lead]};font-size:.6em">${nm(a.lead)}</span>`:'Noch kein Gebot – Start bei '+fmt(a.min||minBid(a.i))}</div><div class="msg">Wer nicht mehr mitbieten will, tippt „Raus“. Bleibt nur der Höchstbietende übrig, bekommt er den Zuschlag.</div>`;btn=`<button class="b s" data-a="info" data-i="${a.i}">Details</button>`}
  else if(ph==='buy'){const ok=S.cash[p]>=f.price;mid=`<div class="mini"><i style="background:${f.t==='st'?GC[f.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${f.name}</b><br>${esc(f.sub||'')}</div><b>${fmt(f.price)}</b></div>`+(ok?msg:`<div class="msg">Zu wenig Geld. Tippe eigene Grundstücke an, um sie zu beleihen – oder verzichte.</div>`);
   btn=`<button class="b" data-a="buy" ${ok?'':'disabled'}>Kaufen</button><button class="b s" data-a="skip">Nicht kaufen – versteigern</button><button class="b s" data-a="info" data-i="${S.buyI}">Details</button>`}
  else if(ph==='card'){const[t]=(S.card.d==='tick'?TICK:NACH)[S.card.k];mid=`<div class="cardtxt flip c-${S.card.d}"><small>${S.card.d==='tick'?'Dorfgeflüster':'Nachbarschaft'}</small>${esc(t)}</div>`;btn=`<button class="b" data-a="card">OK</button>`}
- else if(ph==='end'){mid=dice+msg;btn=(S.again&&!S.jail[p]&&!S.out[p])?rollBtn('Pasch! Nochmal würfeln',false):`<button class="b" data-a="end">Zug beenden</button>`;btn+=`<button class="b s" data-a="payrent">Miete zahlen</button>`+waiveB()+trade}
+ else if(ph==='end'){mid=dice+msg;btn=(S.again&&!S.jail[p]&&!S.out[p])?rollBtn('Pasch! Nochmal würfeln',false):`<button class="b" data-a="end">Zug beenden</button>`;btn+=`<button class="b s" data-a="payrent">Miete zahlen</button>`+trade}
  else if(ph==='debt'){const d=S.debts[0];mid=`<div class="msg"><div>Offen: <b>${fmt(d.amt)}</b> an ${d.to>=0?nm(d.to):'die Stadt'}. Tippe deine Grundstücke an, um Gebäude zu verkaufen oder zu beleihen.</div></div>`+msg;
-  btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button>${d.to>=0?`<button class="b" style="--c:#b5603f" data-a="forgive">${nm(d.to)}: Schuld erlassen</button>`:''}<button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
+  btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button><button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
  const pW=G.cw-2*G.h-4*G.gap,pH=G.ch-2*G.h-4*G.gap,sw=Math.abs(rot(p))===90,aw=sw?pH:pW,ah=sw?pW:pH;
  const logo=`<div class="lrow"><div class="blogo" aria-hidden="true"><div><b>Rösropoly</b><span>Rösrath Edition</span></div></div><div class="pot" id="pot"><small>McDonald’s-Topf</small><b>${fmt(S.pot||0)}</b></div></div>`;
  return `<div id="act" style="--c:${c};width:${aw}px;height:${ah}px;transform:translate(${G.cw/2-aw/2}px,${G.ch/2-ah/2}px) rotate(${rot(p)}deg)">${logo}${head}${mid}<div class="btns">${btn}</div></div>`;
@@ -895,8 +899,8 @@ function clickH(e){
   case 'flat':setup.flat=el.checked;return;
   case 'start':if(new Set(setup.cars.slice(0,setup.n)).size<setup.n||new Set(setup.cols.slice(0,setup.n)).size<setup.n){fixCars();return showStart()}screen=null;pop=null;T=null;return newGame();
   case 'undo':pop=null;if(!undoStep())toast(active(),'Nichts zum Rückgängigmachen','#3c4450');return;
-  case 'waiverent':if(S.rentDue){const d=S.rentDue;S.rentDue=null;log(`${nm(d.o)} erlässt ${nm(d.p)} die Miete (${fmt(d.amt)}).`);save()}return render();
-  case 'forgive':if(S.phase==='debt'&&S.debts.length&&S.debts[0].to>=0){const d=S.debts.shift();log(`${nm(d.to)} erlässt ${nm(d.p)} die Schuld (${fmt(d.amt)}).`);if(!S.debts.length)return settle();save()}return render();
+  case 'waiverent':e.stopPropagation();if(S.rentDue&&S.rentDue.o===+el.dataset.p){const d=S.rentDue;S.rentDue=null;log(`${nm(d.o)} erlässt ${nm(d.p)} die Miete (${fmt(d.amt)}).`);save()}return render();
+  case 'forgive':e.stopPropagation();if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===+el.dataset.p){const d=S.debts.shift();log(`${nm(d.to)} erlässt ${nm(d.p)} die Schuld (${fmt(d.amt)}).`);if(!S.debts.length)return settle();save()}return render();
   case 'resume':S=load();VP=S.pos.slice();screen=null;render();return resumeIfNeeded();
   case 'help':screen='help';return overlay();
   case 'back':screen='start';return overlay();
