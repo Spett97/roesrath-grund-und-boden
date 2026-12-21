@@ -239,6 +239,10 @@ html.dark .ab button.lv{background:#263044}
 .claim.fg{margin-left:6px;background:#b5603f;color:#fbf3e4;border-color:#7a3f26}.claim.fg small{display:block;font-size:.8em;opacity:.85}
 .pc .safe{flex:none;order:-5;min-height:44px;padding:0 calc(var(--u)*.2);border-radius:calc(var(--u)*.16);font-weight:900;font-size:calc(var(--u)*.16);color:#fff;background:repeating-linear-gradient(135deg,#c62828 0 10px,#b71c1c 10px 20px);border:3px solid #fff;box-shadow:0 0 0 2px #b71c1c,0 4px 10px #0004;white-space:normal;max-width:calc(var(--u)*1.5);line-height:1.1}
 .pc .safe.arm{background:#7f0000;animation:pulse .6s infinite alternate}@keyframes pulse{from{box-shadow:0 0 0 2px #b71c1c}to{box-shadow:0 0 0 6px #ff5252}}
+#fw{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%,#0b1020cc,#03050bf2);transition:opacity .4s}#fw.out{opacity:0}#fw canvas{position:absolute;inset:0;width:100%;height:100%}
+#fw .fwt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font-family:Outfit,system-ui,sans-serif}
+#fw .fwt small{display:block;color:#fbf3e4;letter-spacing:.2em;text-transform:uppercase;font-weight:800;font-size:18px;opacity:.8}#fw .fwt b{display:block;font-size:clamp(44px,8vw,110px);font-weight:900;text-shadow:0 0 30px #000,0 4px 0 #0008;-webkit-text-stroke:2px #fbf3e4}
+#fw .fwt span{display:block;margin-top:18px;color:#fbf3e4aa;font-size:16px}
 </style>
 </head>
 <body>
@@ -474,7 +478,19 @@ function settle(){
  if(S.out[S.cur]){S.again=false;if(['roll','end'].includes(S.phase)){let c=S.cur;do{c=(c+1)%S.n}while(S.out[c]);S.cur=c;S.phase='roll';S.dbl=0;lockUntil=0}}
  save();render();
 }
-function checkWin(){const a=alive();if(a.length===1){S.winner=a[0];S.phase='over';S.debts=[];log(`${nm(a[0])} gewinnt!`);save();render();return true}return false}
+function fireworks(name,col){try{const old=document.getElementById('fw');if(old)old.remove();
+ const w=document.createElement('div');w.id='fw';w.innerHTML=`<canvas></canvas><div class="fwt"><small>Rösropoly-Sieger</small><b></b><span>Antippen zum Schließen</span></div>`;w.querySelector('b').textContent=name+' gewinnt!';w.querySelector('b').style.color=col;document.body.appendChild(w);
+ const c=w.querySelector('canvas'),x=c.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W,H;const fit=()=>{W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};fit();
+ const P=[],R=[],cols=['#ffd54f','#ff7043','#4fc3f7','#81c784','#f06292','#fff59d','#ba68c8',col];let t0=performance.now(),run=true,last=0;
+ const rocket=()=>R.push({x:W*(.15+Math.random()*.7),y:H,vx:(Math.random()-.5)*2,vy:-(H*.011+Math.random()*H*.004),c:cols[Math.random()*cols.length|0]});
+ const boom=r=>{const n=70+Math.random()*50|0,sp=2+Math.random()*3.5;for(let i=0;i<n;i++){const a=Math.PI*2*i/n,v=sp*(.6+Math.random()*.6);P.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:Math.random()<.2?'#fff':r.c})}try{snd('cash',true)}catch(e){}};
+ const loop=t=>{if(!run)return;const el=t-t0;x.globalCompositeOperation='destination-out';x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';
+  if(el<9000&&t-last>(el<1500?220:420)){last=t;rocket();if(Math.random()<.4)rocket()}
+  for(let i=R.length-1;i>=0;i--){const r=R[i];r.x+=r.vx;r.y+=r.vy;r.vy+=H*.00012;x.fillStyle=r.c;x.beginPath();x.arc(r.x,r.y,2.5,0,7);x.fill();if(r.vy>-1){boom(r);R.splice(i,1)}}
+  for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.vx*=.985;p.vy*=.985;p.l-=.012;if(p.l<=0){P.splice(i,1);continue}x.globalAlpha=Math.max(0,p.l);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2.2,0,7);x.fill()}x.globalAlpha=1;
+  if(el>12000&&!P.length&&!R.length){close();return}requestAnimationFrame(loop)};
+ const close=()=>{run=false;w.classList.add('out');setTimeout(()=>w.remove(),400)};w.addEventListener('click',close);addEventListener('resize',fit);requestAnimationFrame(loop)}catch(e){}}
+function checkWin(){const a=alive();if(a.length===1){S.winner=a[0];S.phase='over';S.debts=[];log(`${nm(a[0])} gewinnt!`);save();render();fireworks(S.names[a[0]],PC[a[0]]);return true}return false}
 
 /* ---------- Zugablauf ---------- */
 function locked(){return Date.now()<lockUntil}
