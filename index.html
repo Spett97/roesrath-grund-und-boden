@@ -555,14 +555,13 @@ function payDebt(){if(S.phase!=='debt')return;const d=S.debts[0];if(S.cash[d.p]<
 function bankrupt(){if(S.phase!=='debt')return;const d=S.debts[0],p=d.p,to=(d.to>=0&&!S.out[d.to])?d.to:-1;
  Object.keys(S.own).forEach(i=>{if(S.own[i]===p&&S.hs[i]){S.cash[p]+=S.hs[i]*HC[F[i].g]/2;delete S.hs[i]}});
  const lost=Object.keys(S.own).filter(i=>S.own[i]===p).map(Number);
- lost.forEach(i=>{if(to>=0)S.own[i]=to;else{delete S.own[i];delete S.mort[i]}});
- if(to<0)S.aq=(S.aq||[]).concat(lost);
- if(to>=0){S.cash[to]+=S.cash[p];S.cash[p]=0;lost.filter(i=>S.mort[i]).forEach(i=>{const fee=fee10(i);charge(to,-1,fee);log(`${nm(to)} zahlt ${fmt(fee)} Zinsen (10 %) für das beliehene ${esc(plain(F[i].name))}.`)});S.free[to]+=S.free[p];(S.fc||[]).forEach(c=>{if(c[0]===p)c[0]=to})}else retFree(p,S.free[p]);
+ lost.forEach(i=>{delete S.own[i];delete S.mort[i];delete S.hs[i]});
+ if(to>=0){S.cash[to]+=S.cash[p];S.cash[p]=0}
+ retFree(p,S.free[p]);
  S.cash[p]=0;S.free[p]=0;S.out[p]=true;S.jail[p]=0;if(S.rentDue&&(S.rentDue.p===p||S.rentDue.o===p))S.rentDue=null;
  S.debts=S.debts.filter(x=>x.p!==p).map(x=>x.to===p?{...x,to:-1}:x);
- log(`${nm(p)} ist pleite!`+(to>=0?` Alles geht an ${nm(to)}.`:' Die Stadt versteigert die Grundstücke.'));
+ log(`${nm(p)} ist pleite!`+(to>=0?` Das restliche Geld geht an ${nm(to)}.`:'')+(lost.length?` ${lost.length} Grundstück${lost.length>1?'e sind':' ist'} wieder frei zu kaufen.`:''));
  if(p===S.cur)S.again=false;
- if(to<0&&S.aq&&S.aq.length&&alive().length>1&&!S.debts.length){return startAuction(S.aq.shift())}
  settle();
 }
 
@@ -784,7 +783,7 @@ function overlay(){
  if(screen==='start')return showStart();
  if(screen==='menu')return showMenu();
  if(screen==='help')return showHelp();
- if(screen==='confirmbank')return showOv(`<h2>Wirklich aufgeben?</h2><p>${nm(S.debts[0]?S.debts[0].p:S.cur)} scheidet aus. Das kann nicht rückgängig gemacht werden.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="close">Abbrechen</button><button class="b r" data-a="bankyes">Ja, pleite</button></div>`,rot(active()));
+ if(screen==='confirmbank')return showOv(`<h2>Wirklich aufgeben?</h2><p>${nm(S.debts[0]?S.debts[0].p:S.cur)} scheidet aus. Alle Grundstücke werden wieder frei. Das kann nicht rückgängig gemacht werden.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="close">Abbrechen</button><button class="b r" data-a="bankyes">Ja, pleite</button></div>`,rot(active()));
  if(screen==='confirmnew')return showOv(`<h2>Spiel neu starten?</h2><p>Die laufende Partie wird dabei gelöscht.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="menu">Abbrechen</button><button class="b r" data-a="newyes">Ja, neu starten</button></div>`,S?rot(active()):0);
  if(T)return showTrade();
  if(pop!=null)return showProp(pop);
@@ -830,7 +829,7 @@ function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
 <li><b>Beleihen.</b> Bringt den halben Kaufpreis, dafür keine Miete. Auslösen kostet 10 % mehr.</li>
 <li><b>Polizeiwache Untereschbach.</b> Pro Zug ein Wurf auf einen Pasch, höchstens 3 Züge lang. Vor dem Wurf darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Zug: 50 € zahlen und mit diesem Wurf losfahren. Bauen und handeln geht auch aus der Wache – Miete kassieren nicht.</li>
 <li><b>Handeln.</b> Grundstücke und Geld tauschen, solange in der Gruppe nichts gebaut ist.</li>
-<li><b>Pleite.</b> Kannst du nicht zahlen, verkaufe Gebäude oder beleihe. Reicht das nicht, bist du raus. Der Letzte gewinnt.</li></ul>
+<li><b>Pleite.</b> Kannst du nicht zahlen, verkaufe Gebäude oder beleihe. Reicht das nicht, bist du raus – deine Grundstücke werden wieder frei (ohne Häuser) und können neu gekauft werden. Der Letzte gewinnt.</li></ul>
 <div class="row" style="justify-content:flex-end"><button class="b w" data-a="${S?'close':'back'}" style="--c:#fff">Zurück</button></div>`,S?rot(active()):0)}
 function propCard(i){const f=F[i],o=S.own[i],col=f.t==='st'?GC[f.g]:'#d8dee8';let rows='';
  if(f.t==='st'){const r=rents(f.price),h=hsOf(i),set=o!==undefined&&hasSet(o,f.g);
