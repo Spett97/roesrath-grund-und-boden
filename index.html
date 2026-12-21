@@ -591,18 +591,19 @@ const usedH=()=>Object.values(S.hs).reduce((a,h)=>a+(h<5?h:0),0),usedM=()=>Objec
 const stockH=()=>32-usedH(),stockM=()=>12-usedM();
 const fee10=i=>Math.round(F[i].price*.05);
 function canManage(p){if(!S||p<0||S.out[p]||busy)return false;if(S.phase==='debt')return !!S.debts.length&&S.debts[0].p===p;return ['roll','end','buy'].includes(S.phase)}
-function canBuild(i,p){const f=F[i];if(f.t!=='st'||S.own[i]!==p||S.phase==='debt'||!canManage(p))return false;if(S.pos[p]!==i)return false;const g=grp(f.g);
+function canBuild(i,p){const f=F[i];if(f.t!=='st'||S.own[i]!==p||S.phase==='debt'||!canManage(p))return false;if(!grp(f.g).includes(S.pos[p]))return false;const g=grp(f.g);
  if(!hasSet(p,f.g)||g.some(j=>S.mort[j])||hsOf(i)>=5)return false;
  return hsOf(i)<=Math.min(...g.map(hsOf))&&S.cash[p]>=HC[f.g]}
 function canSell(i,p){const f=F[i];if(f.t!=='st'||S.own[i]!==p||!hsOf(i)||!canManage(p))return false;return hsOf(i)>=Math.max(...grp(f.g).map(hsOf))}
 function canMort(i,p){const f=F[i];if(S.own[i]!==p||S.mort[i]||!canManage(p))return false;return f.t!=='st'||grp(f.g).every(j=>!hsOf(j))}
 function canUnmort(i,p){return canManage(p)&&S.own[i]===p&&S.mort[i]&&S.phase!=='debt'&&S.cash[p]>=unm(F[i].price)}
-function grpBuildCost(g){return HC[g]*grp(g).length}
+function grpLow(g){const gg=grp(g),mn=Math.min(...gg.map(hsOf));return gg.filter(j=>hsOf(j)===mn)}
+function grpBuildCost(g){return HC[g]*grpLow(g).length}
 function canGrpBuild(i,p){const f=F[i];if(f.t!=='st'||S.own[i]!==p||S.phase==='debt'||!canManage(p))return false;if(!grp(f.g).includes(S.pos[p]))return false;const g=grp(f.g),h=g.map(hsOf);
- return hasSet(p,f.g)&&!g.some(j=>S.mort[j])&&h.every(x=>x===h[0])&&h[0]<5&&S.cash[p]>=grpBuildCost(f.g)}
+ return hasSet(p,f.g)&&!g.some(j=>S.mort[j])&&Math.min(...h)<5&&S.cash[p]>=grpBuildCost(f.g)}
 function canGrpSell(i,p){const f=F[i];if(f.t!=='st'||S.own[i]!==p||!canManage(p))return false;const h=grp(f.g).map(hsOf);return h.every(x=>x===h[0])&&h[0]>0}
 function act(kind,i){const p=S.own[i];if(p===undefined||!canManage(p))return;const f=F[i];
- if(kind==='gbuild'&&canGrpBuild(i,p)){const g=grp(f.g);S.cash[p]-=grpBuildCost(f.g);g.forEach(j=>S.hs[j]=hsOf(j)+1);log(`${nm(p)} bebaut die ganze Gruppe: ${S.hs[i]===5?'Mehrfamilienhäuser':S.hs[i]+' Fertighäuser je Straße'}.`);save();return render()}
+ if(kind==='gbuild'&&canGrpBuild(i,p)){const g=grpLow(f.g),c=grpBuildCost(f.g);S.cash[p]-=c;g.forEach(j=>S.hs[j]=hsOf(j)+1);const lv=hsOf(g[0]);log(`${nm(p)} bebaut die Gruppe (${g.length} Straße${g.length>1?'n':''}, ${fmt(c)}): jetzt ${lv===5?'Mehrfamilienhäuser':lv+' Fertighäuser'}.`);save();return render()}
  if(kind==='gsell'&&canGrpSell(i,p)){const g=grp(f.g);g.forEach(j=>{S.hs[j]--;if(!S.hs[j])delete S.hs[j]});S.cash[p]+=HC[f.g]/2*g.length;log(`${nm(p)} verkauft auf der ganzen Gruppe je ein Gebäude.`);save();return render()}
  if(kind==='build'&&canBuild(i,p)){S.cash[p]-=HC[f.g];S.hs[i]=hsOf(i)+1;log(`${nm(p)} baut auf ${esc(plain(f.name))}${S.hs[i]===5?' ein Mehrfamilienhaus':' ein Fertighaus'}.`)}
  else if(kind==='sell'&&canSell(i,p)){S.cash[p]+=HC[f.g]/2;S.hs[i]--;if(!S.hs[i])delete S.hs[i];log(`${nm(p)} ${hsOf(i)===4?'baut das Mehrfamilienhaus auf '+esc(plain(f.name))+' zu 4 Fertighäusern zurück':'verkauft ein Fertighaus auf '+esc(plain(f.name))}.`)}
@@ -825,7 +826,7 @@ function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
 <li><b>Würfeln &amp; fahren.</b> Über Los gibt es 200 €, genau auf Los das Doppelte: 400 €. Bei einem Pasch darfst du nochmal; beim dritten Pasch in Folge geht es in die Polizeiwache Untereschbach.</li>
 <li><b>Kaufen.</b> Landest du auf einem freien Grundstück, Bahnhof oder Versorger, darfst du es kaufen. Sonst wird es sofort versteigert – alle dürfen mitbieten.</li>
 <li><b>Miete.</b> Landet jemand auf deinem Besitz, musst du selbst „Miete kassieren“ tippen (nicht, solange du in der Polizeiwache sitzt) – bis der nächste Spieler gewürfelt hat. Ehrliche Mieter tippen „Miete zahlen“. Gehört jemandem eine ganze Farbgruppe, verdoppelt sich die Grundmiete.</li>
-<li><b>Bauen.</b> Mit einer kompletten Farbgruppe baust du Fertighäuser (max. 4), danach ein Mehrfamilienhaus. Gleichmäßig bauen! Bauen geht nur, wenn dein Auto auf der Straße steht – „Ganze Gruppe bebauen“, wenn es auf einer Straße der Gruppe steht. Grundstück antippen.</li>
+<li><b>Bauen.</b> Mit einer kompletten Farbgruppe baust du Fertighäuser (max. 4), danach ein Mehrfamilienhaus. Gleichmäßig bauen! Bauen geht nur, wenn dein Auto auf einer Straße der Gruppe steht – dann auf allen Straßen dieser Gruppe. Grundstück antippen.</li>
 <li><b>Beleihen.</b> Bringt den halben Kaufpreis, dafür keine Miete. Auslösen kostet 10 % mehr.</li>
 <li><b>Polizeiwache Untereschbach.</b> Pro Zug ein Wurf auf einen Pasch, höchstens 3 Züge lang. Vor dem Wurf darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Zug: 50 € zahlen und mit diesem Wurf losfahren. Bauen und handeln geht auch aus der Wache – Miete kassieren nicht.</li>
 <li><b>Handeln.</b> Grundstücke und Geld tauschen, solange in der Gruppe nichts gebaut ist.</li>
@@ -848,12 +849,12 @@ function showProp(i){const f=F[i],o=S.own[i],p=o===undefined?-1:o;
   if(f.t==='st'){const g=grp(f.g),n=g.length,h=hsOf(i);
    b+=`<button class="b" style="--c:#3f9a5c" data-a="build" data-i="${i}" ${canBuild(i,p)?'':'disabled'}>${h>=5?'Voll bebaut':(h===4?'Mehrfamilienhaus':'Fertighaus')+' bauen (−'+HC[f.g]+' €)'}</button>`;
    b+=`<button class="b s" data-a="sell" data-i="${i}" ${canSell(i,p)?'':'disabled'}>${h===5?'Mehrfamilienhaus zurückbauen → 4 Fertighäuser':'Fertighaus verkaufen'} (+${HC[f.g]/2} €)</button>`;
-   if(hasSet(p,f.g)){const lvl=g.map(hsOf)[0];b+=`<button class="b" style="--c:#2f7a4a" data-a="gbuild" data-i="${i}" ${canGrpBuild(i,p)?'':'disabled'}>Ganze Gruppe ${lvl>=4?'→ Mehrfamilienhäuser':'bebauen'} (−${fmt(grpBuildCost(f.g))})</button><button class="b s" data-a="gsell" data-i="${i}" ${canGrpSell(i,p)?'':'disabled'}>Ganze Gruppe: je ein Gebäude verkaufen (+${fmt(HC[f.g]/2*n)})</button>`}}
+   if(hasSet(p,f.g)){const lvl=Math.min(...g.map(hsOf)),ev=g.every(j=>hsOf(j)===lvl);b+=`<button class="b" style="--c:#2f7a4a" data-a="gbuild" data-i="${i}" ${canGrpBuild(i,p)?'':'disabled'}>${ev?`Ganze Gruppe ${lvl>=4?'→ Mehrfamilienhäuser':'bebauen'}`:'Gruppe ausgleichen'} (−${fmt(grpBuildCost(f.g))})</button><button class="b s" data-a="gsell" data-i="${i}" ${canGrpSell(i,p)?'':'disabled'}>Ganze Gruppe: je ein Gebäude verkaufen (+${fmt(HC[f.g]/2*n)})</button>`}}
   b+=S.mort[i]?`<button class="b s" data-a="unmort" data-i="${i}" ${canUnmort(i,p)?'':'disabled'}>Auslösen (−${unm(f.price)} €)</button>`:`<button class="b s" data-a="mort" data-i="${i}" ${canMort(i,p)?'':'disabled'}>Beleihen (+${f.price/2} €)</button>`;
  }
  let hint='';if(own&&f.t==='st'&&!hasSet(p,f.g))hint='<p style="font-size:14px">Bauen geht erst, wenn dir die ganze Farbgruppe gehört.</p>';
  else if(own&&f.t==='st'&&grp(f.g).some(j=>S.mort[j]))hint='<p style="font-size:14px">In der Gruppe ist etwas beliehen – erst auslösen, dann bauen.</p>';
- if(own&&f.t==='st'&&hasSet(p,f.g)&&!grp(f.g).includes(S.pos[p]))hint+='<p style="font-size:14px">Bauen geht nur, solange dein Auto auf dieser Straße steht (ganze Gruppe: auf einer Straße der Gruppe).</p>';
+ if(own&&f.t==='st'&&hasSet(p,f.g)&&!grp(f.g).includes(S.pos[p]))hint+='<p style="font-size:14px">Bauen geht nur, solange dein Auto auf einer Straße dieser Farbgruppe steht.</p>';
  if(own&&f.t==='st'&&hasSet(p,f.g)){const g=grp(f.g),h=hsOf(i),mx=Math.max(...g.map(hsOf)),mn=Math.min(...g.map(hsOf));
   if(h>0&&h<mx)hint+=`<p style="font-size:14px">Gleichmäßig zurückbauen: erst auf ${g.filter(j=>hsOf(j)===mx).map(j=>esc(plain(F[j].name))).join(', ')} verkaufen.</p>`;
   if(h<5&&h>mn)hint+=`<p style="font-size:14px">Gleichmäßig bauen: erst auf ${g.filter(j=>hsOf(j)===mn).map(j=>esc(plain(F[j].name))).join(', ')} bauen.</p>`}
