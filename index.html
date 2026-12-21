@@ -237,6 +237,8 @@ html.dark .ab button.lv{background:#263044}
 .twaive.on{border-style:solid;background:#b5603f;color:#fbf3e4}.twaive .ck{flex:0 0 34px;height:34px;border-radius:8px;border:3px solid currentColor;display:grid;place-items:center;font-size:22px;font-weight:900}
 .twaive b{display:block;font-size:20px}.twaive small{font-size:14px;opacity:.85}.twnote{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#b5603f;color:#fbf3e4;font-weight:700;text-align:center}
 .claim.fg{margin-left:6px;background:#b5603f;color:#fbf3e4;border-color:#7a3f26}.claim.fg small{display:block;font-size:.8em;opacity:.85}
+.pc .safe{flex:none;order:-5;min-height:44px;padding:0 calc(var(--u)*.2);border-radius:calc(var(--u)*.16);font-weight:900;font-size:calc(var(--u)*.16);color:#fff;background:repeating-linear-gradient(135deg,#c62828 0 10px,#b71c1c 10px 20px);border:3px solid #fff;box-shadow:0 0 0 2px #b71c1c,0 4px 10px #0004;white-space:normal;max-width:calc(var(--u)*1.5);line-height:1.1}
+.pc .safe.arm{background:#7f0000;animation:pulse .6s infinite alternate}@keyframes pulse{from{box-shadow:0 0 0 2px #b71c1c}to{box-shadow:0 0 0 6px #ff5252}}
 </style>
 </head>
 <body>
@@ -453,9 +455,10 @@ function rentOf(i,roll){const f=F[i],o=S.own[i];
 function charge(p,to,amt){if(amt<=0)return true;
  if(S.cash[p]>=amt&&!S.debts.some(d=>d.p===p)){S.cash[p]-=amt;if(to>=0)S.cash[to]+=amt;else S.pot=(S.pot||0)+amt;return true}
  S.debts.push({p,to,amt});return false}
+let armed=null,armT=null;function arm(k){armed=k;clearTimeout(armT);armT=setTimeout(()=>{armed=null;render()},3500);render()}
 function forgB(p){if(S.phase==='over')return '';const d=S.rentDue;
- if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===p)return `<button class="claim fg" data-a="forgive" data-p="${p}">Schuld erlassen<small>${fmt(S.debts[0].amt)}</small></button>`;
- if(d&&d.o===p&&!S.out[d.p]&&!S.jail[p]&&S.phase!=='debt')return `<button class="claim fg" data-a="waiverent" data-p="${p}">Miete erlassen<small>${fmt(d.amt)}</small></button>`;return ''}
+ if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===p)return `<button class="safe ${armed==='f'+p?'arm':''}" data-a="forgive" data-p="${p}">${armed==='f'+p?'Sicher? Nochmal tippen':'⚠ Schuld erlassen · '+fmt(S.debts[0].amt)}</button>`;
+ if(d&&d.o===p&&!S.out[d.p]&&!S.jail[p]&&S.phase!=='debt')return `<button class="safe ${armed==='w'+p?'arm':''}" data-a="waiverent" data-p="${p}">${armed==='w'+p?'Sicher? Nochmal tippen':'⚠ Miete erlassen · '+fmt(d.amt)}</button>`;return ''}
 function waiveB(){const d=S.rentDue;return d&&!S.out[d.o]&&!S.out[d.p]&&!S.jail[d.o]?`<button class="b" style="--c:#b5603f" data-a="waiverent">${nm(d.o)}: Miete erlassen (${fmt(d.amt)})</button>`:''}
 function mgr(){if(!S||S.phase==='over')return -1;if(S.phase==='debt')return S.debts.length?S.debts[0].p:-1;if(['roll','end','buy'].includes(S.phase))return S.cur;return -1}
 function active(){return S.phase==='debt'&&S.debts.length?S.debts[0].p:S.cur}
@@ -739,7 +742,7 @@ function pcard(p){const[x,y]=seatXY(S.seat[p]),on=p===active()&&S.phase!=='over'
  const debt=S.debts.filter(d=>d.p===p).reduce((a,d)=>a+d.amt,0);if(debt)tags.push(`<b>Schulden ${fmt(debt)}</b>`);
  const narrow=cardLen(S.seat[p])<G.u*7.5;
  return `<div class="pc ${on?'on':''} ${S.out[p]?'out':''} ${S.phase==='auction'?'auc':''} ${narrow?'narrow':''}" data-a="dash" data-p="${p}" role="button" style="--c:${PC[p]};width:${cardLen(S.seat[p])}px;height:${G.h}px;transform:translate(${x-cardLen(S.seat[p])/2}px,${y-G.h/2}px) rotate(${ANG[S.seat[p]]}deg)">
- <div class="r1"><div class="car">${car(S.cars[p],PC[p])}</div><div class="n">${nm(p)}${S.bot&&S.bot[p]?' <small class="botb">Computer</small>':''}</div><div class="tags">${tags.join(' · ')}</div><div class="cash" id="cash${p}">${fmt(S.cash[p])}<small>Übersicht ›</small></div>${S.out[p]?'':S.phase==='auction'?aucBtns(p):`<button class="claim" data-a="claim" data-p="${p}" ${S.jail[p]?'disabled':''}>${S.jail[p]?'In der Wache':'Miete kassieren'}</button>${forgB(p)}`}</div>${chips(p)}</div>`}
+ <div class="r1">${forgB(p)}<div class="car">${car(S.cars[p],PC[p])}</div><div class="n">${nm(p)}${S.bot&&S.bot[p]?' <small class="botb">Computer</small>':''}</div><div class="tags">${tags.join(' · ')}</div><div class="cash" id="cash${p}">${fmt(S.cash[p])}<small>Übersicht ›</small></div>${S.out[p]?'':S.phase==='auction'?aucBtns(p):`<button class="claim" data-a="claim" data-p="${p}" ${S.jail[p]?'disabled':''}>${S.jail[p]?'In der Wache':'Miete kassieren'}</button>`}</div>${chips(p)}</div>`}
 function aucBtns(p){const a=S.auc;if(!a.in.includes(p))return '<div class="ab"><span>ausgestiegen</span></div>';if(a.lead===p)return '<div class="ab"><span>Höchstgebot!</span></div>';
  if(S.bot&&S.bot[p])return '<div class="ab"><span>überlegt …</span></div>';
  if(a.lead<0){const m=a.min||minBid(a.i);return `<div class="ab"><button data-a="bid" data-p="${p}" data-v="0" ${m>S.cash[p]?'disabled':''}>${fmt(m)} bieten</button><button class="lv" data-a="leave" data-p="${p}">Raus</button></div>`}
@@ -910,8 +913,8 @@ function clickH(e){
   case 'flat':setup.flat=el.checked;return;
   case 'start':if(new Set(setup.cars.slice(0,setup.n)).size<setup.n||new Set(setup.cols.slice(0,setup.n)).size<setup.n){fixCars();return showStart()}screen=null;pop=null;T=null;return newGame();
   case 'undo':pop=null;if(!undoStep())toast(active(),'Nichts zum Rückgängigmachen','#3c4450');return;
-  case 'waiverent':e.stopPropagation();if(S.rentDue&&S.rentDue.o===+el.dataset.p){const d=S.rentDue;S.rentDue=null;log(`${nm(d.o)} erlässt ${nm(d.p)} die Miete (${fmt(d.amt)}).`);save()}return render();
-  case 'forgive':e.stopPropagation();if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===+el.dataset.p){const d=S.debts.shift();log(`${nm(d.to)} erlässt ${nm(d.p)} die Schuld (${fmt(d.amt)}).`);if(!S.debts.length)return settle();save()}return render();
+  case 'waiverent':e.stopPropagation();if(armed!=='w'+el.dataset.p)return arm('w'+el.dataset.p);armed=null;if(S.rentDue&&S.rentDue.o===+el.dataset.p){const d=S.rentDue;S.rentDue=null;log(`${nm(d.o)} erlässt ${nm(d.p)} die Miete (${fmt(d.amt)}).`);save()}return render();
+  case 'forgive':e.stopPropagation();if(armed!=='f'+el.dataset.p)return arm('f'+el.dataset.p);armed=null;if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===+el.dataset.p){const d=S.debts.shift();log(`${nm(d.to)} erlässt ${nm(d.p)} die Schuld (${fmt(d.amt)}).`);if(!S.debts.length)return settle();save()}return render();
   case 'resume':S=load();VP=S.pos.slice();screen=null;render();return resumeIfNeeded();
   case 'help':screen='help';return overlay();
   case 'back':screen='start';return overlay();
