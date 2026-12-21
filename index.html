@@ -243,6 +243,7 @@ html.dark .ab button.lv{background:#263044}
 #fw .fwt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font-family:Outfit,system-ui,sans-serif}
 #fw .fwt small{display:block;color:#fbf3e4;letter-spacing:.2em;text-transform:uppercase;font-weight:800;font-size:18px;opacity:.8}#fw .fwt b{display:block;font-size:clamp(44px,8vw,110px);font-weight:900;text-shadow:0 0 30px #000,0 4px 0 #0008;-webkit-text-stroke:2px #fbf3e4}
 #fw .fwt span{display:block;margin-top:18px;color:#fbf3e4aa;font-size:16px}
+.gcount{margin:10px 0 0;text-align:center;font-size:15px;color:var(--mute)}.gcount b{color:#b5603f}
 </style>
 </head>
 <body>
@@ -478,6 +479,11 @@ function settle(){
  if(S.out[S.cur]){S.again=false;if(['roll','end'].includes(S.phase)){let c=S.cur;do{c=(c+1)%S.n}while(S.out[c]);S.cur=c;S.phase='roll';S.dbl=0;lockUntil=0}}
  save();render();
 }
+const CNT='https://abacus.jasoncameron.dev/';
+function showCount(n){try{if(n!=null)localStorage.setItem('rp-count',String(n))}catch(e){}const v=n!=null?n:+(localStorage.getItem('rp-count')||0);const el=document.getElementById('gcount');if(el&&v)el.innerHTML=`🎲 Schon <b>${v.toLocaleString('de-DE')}</b> Rösropoly-Spiele gestartet`}
+function getCount(){try{fetch(CNT+'get/roesropoly-spett97/games',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.value==='number')showCount(j.value)}).catch(()=>{})}catch(e){}}
+function countGame(){try{fetch(CNT+'hit/roesropoly-spett97/games',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.value==='number')showCount(j.value)}).catch(()=>{})}catch(e){}}
+{const _ss=showStart;showStart=function(){const r=_ss.apply(this,arguments);showCount();getCount();return r}}
 function fireworks(name,col){try{const old=document.getElementById('fw');if(old)old.remove();
  const w=document.createElement('div');w.id='fw';w.innerHTML=`<canvas></canvas><div class="fwt"><small>Rösropoly-Sieger</small><b></b><span>Antippen zum Schließen</span></div>`;w.querySelector('b').textContent=name+' gewinnt!';w.querySelector('b').style.color=col;document.body.appendChild(w);
  const c=w.querySelector('canvas'),x=c.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W,H;const fit=()=>{W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};fit();
@@ -862,6 +868,7 @@ function showDash(p){const{w,liq}=worth(p),n=Object.values(S.own).filter(o=>o===
 function showStart(){screen='start';const s=setup,saved=load();
  const used=s.cars.slice(0,s.n);
  showOv(`<div style="display:flex;justify-content:center;margin-bottom:6px"><div style="background:#b5603f;border:4px solid #fbf3e4;outline:3px solid #b5603f;border-radius:14px;padding:6px;box-shadow:0 8px 18px #0003"><div style="border:3px solid #fbf3e4;border-radius:9px;padding:10px 30px 8px;text-align:center"><h2 style="margin:0;font-size:44px;line-height:1;color:#fbf3e4;font-weight:800">Rösropoly</h2><div style="color:#fbf3e4;font-weight:800;letter-spacing:.08em;font-size:15px;margin-top:4px">Rösrath Edition</div></div></div></div><p>Kauft Rösrath Stück für Stück – von der Carl-Orff-Straße bis Menzlingen. Wer zuletzt nicht pleite ist, gewinnt.</p>
+ <p id="gcount" class="gcount"></p>
  ${saved&&saved.phase!=='over'?`<div class="row" style="margin-top:12px"><button class="b w" data-a="resume" style="--c:#fff">Gespeichertes Spiel fortsetzen</button></div>`:''}
  <h3>Wie viele spielen mit?</h3><div class="row seg">${[2,3,4].map(n=>`<button class="${s.n===n?'on':''}" data-a="n" data-n="${n}">${n}</button>`).join('')}</div>
  ${[...Array(s.n).keys()].map(i=>`<div class="pl" style="--c:${s.cols[i]}"><div class="row" style="justify-content:space-between"><b style="color:${s.cols[i]}">Platz ${{b:'unten',l:'links',t:'oben',r:'rechts'}[SEATS[s.n][i]]}</b><div class="seg mini2"><button class="${s.bots[i]?'':'on'}" data-a="kind" data-p="${i}" data-k="0">Mensch</button><button class="${s.bots[i]?'on':''}" data-a="kind" data-p="${i}" data-k="1">Computer</button></div></div>
@@ -952,7 +959,7 @@ function clickH(e){
   case 'lock':pref.lock=+el.dataset.v;savePref();return overlay();
   case 'gbuild':case 'gsell':act(a,i);return;
   case 'flat':setup.flat=el.checked;return;
-  case 'start':if(new Set(setup.cars.slice(0,setup.n)).size<setup.n||new Set(setup.cols.slice(0,setup.n)).size<setup.n){fixCars();return showStart()}screen=null;pop=null;T=null;return newGame();
+  case 'start':countGame();if(new Set(setup.cars.slice(0,setup.n)).size<setup.n||new Set(setup.cols.slice(0,setup.n)).size<setup.n){fixCars();return showStart()}screen=null;pop=null;T=null;return newGame();
   case 'undo':pop=null;if(!undoStep())toast(active(),'Nichts zum Rückgängigmachen','#3c4450');return;
   case 'waiverent':e.stopPropagation();if(armed!=='w'+el.dataset.p)return arm('w'+el.dataset.p);armed=null;if(S.rentDue&&S.rentDue.o===+el.dataset.p){const d=S.rentDue;S.rentDue=null;log(`${nm(d.o)} erlässt ${nm(d.p)} die Miete (${fmt(d.amt)}).`);save()}return render();
   case 'forgive':e.stopPropagation();if(armed!=='f'+el.dataset.p)return arm('f'+el.dataset.p);armed=null;if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===+el.dataset.p){const d=S.debts.shift();log(`${nm(d.to)} erlässt ${nm(d.p)} die Schuld (${fmt(d.amt)}).`);if(!S.debts.length)return settle();save()}return render();
