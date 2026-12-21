@@ -468,7 +468,7 @@ function afterRoll(){const p=S.cur,[a,b]=S.dice,sum=a+b,dbl=a===b;
  if(S.jail[p]){
   if(dbl){S.jail[p]=0;S.again=false;log(`${nm(p)} würfelt einen Pasch und ist frei.`);return move(p,sum)}
   if(S.jail[p]>=3){S.jail[p]=0;S.again=false;log(`${nm(p)}: dritter Versuch ohne Pasch – 50 € zahlen und losfahren.`);if(S.cash[p]>=50){S.cash[p]-=50;S.pot=(S.pot||0)+50;return move(p,sum)}charge(p,-1,50);S.pendMove={p,sum};return settle()}
-  S.jail[p]++;S.again=false;log(`${nm(p)}: kein Pasch – noch ${4-S.jail[p]} Versuch${4-S.jail[p]>1?'e':''}.`);S.resume='roll';return settle();
+  S.jail[p]++;S.again=false;log(`${nm(p)}: kein Pasch – bleibt in der Wache (noch ${4-S.jail[p]} Zug${4-S.jail[p]>1?'e':''}).`);return settle();
  }
  if(dbl){S.dbl++;if(S.dbl>=3){log(`${nm(p)}: dritter Pasch in Folge – ab in die Polizeiwache Untereschbach!`);toJail(p);return settle()}}
  S.again=dbl;move(p,sum);
@@ -813,7 +813,7 @@ function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
 <li><b>Miete.</b> Landet jemand auf deinem Besitz, musst du selbst „Miete kassieren“ tippen – bis der nächste Spieler gewürfelt hat. Ehrliche Mieter tippen „Miete zahlen“. Gehört jemandem eine ganze Farbgruppe, verdoppelt sich die Grundmiete.</li>
 <li><b>Bauen.</b> Mit einer kompletten Farbgruppe baust du Fertighäuser (max. 4), danach ein Mehrfamilienhaus. Gleichmäßig bauen! Bauen geht nur, wenn dein Auto auf der Straße steht – „Ganze Gruppe bebauen“, wenn es auf einer Straße der Gruppe steht. Grundstück antippen.</li>
 <li><b>Beleihen.</b> Bringt den halben Kaufpreis, dafür keine Miete. Auslösen kostet 10 % mehr.</li>
-<li><b>Polizeiwache Untereschbach.</b> Bis zu 3 Würfe hintereinander auf einen Pasch. Vor jedem Wurf darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Wurf: 50 € zahlen und mit diesem Wurf losfahren. Miete kassieren, bauen und handeln geht auch aus der Wache.</li>
+<li><b>Polizeiwache Untereschbach.</b> Pro Zug ein Wurf auf einen Pasch, höchstens 3 Züge lang. Vor dem Wurf darfst du stattdessen 50 € zahlen oder einen Freifahrtschein nutzen. Kein Pasch im 3. Zug: 50 € zahlen und mit diesem Wurf losfahren. Miete kassieren, bauen und handeln geht auch aus der Wache.</li>
 <li><b>Handeln.</b> Grundstücke und Geld tauschen, solange in der Gruppe nichts gebaut ist.</li>
 <li><b>Pleite.</b> Kannst du nicht zahlen, verkaufe Gebäude oder beleihe. Reicht das nicht, bist du raus. Der Letzte gewinnt.</li></ul>
 <div class="row" style="justify-content:flex-end"><button class="b w" data-a="${S?'close':'back'}" style="--c:#fff">Zurück</button></div>`,S?rot(active()):0)}
