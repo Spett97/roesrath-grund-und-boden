@@ -243,7 +243,7 @@ html.dark .ab button.lv{background:#263044}
 <script>(function(){var s=document.getElementById("splash"),b=document.getElementById("ldbar"),t=document.getElementById("ldtxt"),p=0,msgs=["Rösrath wird geladen …","Straßen werden vermessen …","Fertighäuser werden aufgestellt …","Geldsäcke werden gefüllt …","Los geht’s!"];var iv=setInterval(function(){p=Math.min(100,p+4+Math.random()*9);if(b)b.style.width=p+"%";if(t)t.textContent=msgs[Math.min(4,Math.floor(p/25))];if(p>=100){clearInterval(iv);setTimeout(hide,350)}},120);function hide(){clearInterval(iv);if(!s)return;s.style.opacity="0";setTimeout(function(){s&&s.remove();s=null;window.dispatchEvent(new Event("resize"))},650)}s.addEventListener("click",hide)})();</script>
 <div id="board"></div>
 <div id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:40"></div>
-<div id="err" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#3a1f26;border:1px solid #a35;border-radius:14px;padding:12px 16px;color:#fde;font:15px Outfit,system-ui,sans-serif">Es ist ein Fehler aufgetreten. Dein Spielstand ist gespeichert. <button onclick="location.reload()" style="margin-left:10px;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#10151f;font-weight:800">Weiterspielen</button> <button onclick="if(confirm('Spielstand wirklich löschen?')){try{localStorage.removeItem('roesrath-gb-v1');localStorage.removeItem('roesrath-gb-v1-bak')}catch(e){}location.reload()}" style="margin-left:6px;min-height:44px;padding:0 14px;border-radius:10px;background:transparent;color:#fde;border:1px solid #fde">Neu starten</button></div>
+<div id="err" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#3a1f26;border:1px solid #a35;border-radius:14px;padding:12px 16px;color:#fde;font:15px Outfit,system-ui,sans-serif">Kurz gehakt – dein Spielstand ist gespeichert. <button onclick="location.reload()" style="margin-left:10px;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#10151f;font-weight:800">Weiterspielen</button> <button onclick="document.getElementById('err').style.display='none';try{if(!window.undoStep||!window.undoStep())location.reload()}catch(e){location.reload()}" style="margin-left:6px;min-height:44px;padding:0 14px;border-radius:10px;background:transparent;color:#fde;border:1px solid #fde">Schritt zurück</button></div>
 <script>addEventListener("error",function(ev){if(window.recover){try{window.recover(ev.error||ev.message);return}catch(x){}}var e=document.getElementById("err");if(e)e.style.display="block"});</script>
 
 
@@ -406,7 +406,13 @@ const applyTheme=()=>{document.documentElement.classList.toggle('dark',pref.them
 let lockUntil=0,lockTimer=null,pendClaim=null,prevCash=null,prevPot=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=()=>1+Math.floor(Math.random()*6);
-function save(){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-bak',old);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-bak',old);const js=JSON.stringify(S);localStorage.setItem(KEY,js);
+ if(!['rolling','moving'].includes(S.phase)){let h=[];try{h=JSON.parse(localStorage.getItem(KEY+'-hist'))||[]}catch(e){}if(h[h.length-1]!==js){h.push(js);if(h.length>25)h=h.slice(-25);localStorage.setItem(KEY+'-hist',JSON.stringify(h))}}}catch(e){}}
+function undoStep(){let h=[];try{h=JSON.parse(localStorage.getItem(KEY+'-hist'))||[]}catch(e){}const cur=localStorage.getItem(KEY);while(h.length&&h[h.length-1]===cur)h.pop();
+ while(h.length){const js=h.pop();try{const st=migrate(JSON.parse(js));if(!st)continue;localStorage.setItem(KEY+'-hist',JSON.stringify(h.concat([js])));localStorage.setItem(KEY,js);
+  S=st;VP=S.pos.slice();busy=false;T=null;pop=null;screen=null;pendClaim=null;lockUntil=0;prevCash=null;if(['rolling','moving'].includes(S.phase))S.phase=S.resume||'roll';render();log('Ein Schritt wurde rückgängig gemacht.');save();render();return true}catch(e){}}
+ return false}
+window.undoStep=undoStep;
 function migrate(s){if(!s||!s.n||!Array.isArray(s.cash))return null;s.v=5;s.pot=s.pot||0;s.bot=s.bot||Array(s.n).fill(false);s.debts=s.debts||[];s.log=s.log||[];
  ['tick','nach'].forEach(d=>{const L=(d==='tick'?TICK:NACH).length;s.deck[d]=(s.deck[d]||[]).filter(k=>k<L);const have=new Set(s.deck[d].concat((s.fc||[]).filter(c=>c[1]===d).map(c=>c[2])));for(let k=0;k<L;k++)if(!have.has(k))s.deck[d].push(k)});
  return s}
@@ -437,6 +443,7 @@ function rentOf(i,roll){const f=F[i],o=S.own[i];
 function charge(p,to,amt){if(amt<=0)return true;
  if(S.cash[p]>=amt&&!S.debts.some(d=>d.p===p)){S.cash[p]-=amt;if(to>=0)S.cash[to]+=amt;else S.pot=(S.pot||0)+amt;return true}
  S.debts.push({p,to,amt});return false}
+function waiveB(){const d=S.rentDue;return d&&!S.out[d.o]&&!S.out[d.p]?`<button class="b" style="--c:#b5603f" data-a="waiverent">${nm(d.o)}: Miete erlassen (${fmt(d.amt)})</button>`:''}
 function mgr(){if(!S||S.phase==='over')return -1;if(S.phase==='debt')return S.debts.length?S.debts[0].p:-1;if(['roll','end','buy'].includes(S.phase))return S.cur;return -1}
 function active(){return S.phase==='debt'&&S.debts.length?S.debts[0].p:S.cur}
 function alive(){return S.out.map((o,i)=>o?-1:i).filter(i=>i>=0)}
@@ -731,14 +738,14 @@ function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:
  const trade=S.out[p]?'':`<button class="b s" data-a="trade">Handeln</button>`;
  if(ph==='over'){head=`<div><div class="who"><span>${nm(S.winner)}</span> gewinnt!</div><div class="sub">Alle anderen sind pleite.</div></div>`;btn=`<button class="b w" data-a="menu">Neues Spiel</button>`;mid=dice}
  else if(ph==='roll'&&S.jail[p]){mid=dice+msg;btn=rollBtn('Pasch versuchen',false)+`<button class="b s" data-a="payjail" ${S.cash[p]<50?'disabled':''}>50 € zahlen</button>${S.free[p]?'<button class="b s" data-a="free">Freifahrtschein</button>':''}`+trade}
- else if(ph==='roll'||ph==='rolling'||ph==='moving'){mid=dice+msg;btn=rollBtn('Würfeln',ph!=='roll'||busy)+(ph==='roll'?(S.rentDue&&!S.out[S.rentDue.p]?`<button class="b s" data-a="payrent">${nm(S.rentDue.p)}: Miete zahlen</button>`:'')+trade:'')}
+ else if(ph==='roll'||ph==='rolling'||ph==='moving'){mid=dice+msg;btn=rollBtn('Würfeln',ph!=='roll'||busy)+(ph==='roll'?(S.rentDue&&!S.out[S.rentDue.p]?`<button class="b s" data-a="payrent">${nm(S.rentDue.p)}: Miete zahlen</button>`:'')+waiveB()+trade:'')}
  else if(ph==='auction'){const a=S.auc,g=F[a.i];head=`<div><div class="who">Versteigerung</div><div class="sub">Alle bieten an ihrer eigenen Spielerkarte</div></div>`;mid=`<div class="mini"><i style="background:${g.t==='st'?GC[g.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${g.name}</b><br>Kaufpreis ${fmt(g.price)}</div></div><div class="who" style="font-size:calc(var(--u)*.42)">${a.lead>=0?`${fmt(a.bid)} <span style="color:${PC[a.lead]};font-size:.6em">${nm(a.lead)}</span>`:'Noch kein Gebot – Start bei '+fmt(a.min||minBid(a.i))}</div><div class="msg">Wer nicht mehr mitbieten will, tippt „Raus“. Bleibt nur der Höchstbietende übrig, bekommt er den Zuschlag.</div>`;btn=`<button class="b s" data-a="info" data-i="${a.i}">Details</button>`}
  else if(ph==='buy'){const ok=S.cash[p]>=f.price;mid=`<div class="mini"><i style="background:${f.t==='st'?GC[f.g]:'#d8dee8'}"></i><div style="text-align:left;flex:1"><b>${f.name}</b><br>${esc(f.sub||'')}</div><b>${fmt(f.price)}</b></div>`+(ok?msg:`<div class="msg">Zu wenig Geld. Tippe eigene Grundstücke an, um sie zu beleihen – oder verzichte.</div>`);
   btn=`<button class="b" data-a="buy" ${ok?'':'disabled'}>Kaufen</button><button class="b s" data-a="skip">Nicht kaufen – versteigern</button><button class="b s" data-a="info" data-i="${S.buyI}">Details</button>`}
  else if(ph==='card'){const[t]=(S.card.d==='tick'?TICK:NACH)[S.card.k];mid=`<div class="cardtxt flip c-${S.card.d}"><small>${S.card.d==='tick'?'Dorfgeflüster':'Nachbarschaft'}</small>${esc(t)}</div>`;btn=`<button class="b" data-a="card">OK</button>`}
- else if(ph==='end'){mid=dice+msg;btn=(S.again&&!S.jail[p]&&!S.out[p])?rollBtn('Pasch! Nochmal würfeln',false):`<button class="b" data-a="end">Zug beenden</button>`;btn+=`<button class="b s" data-a="payrent">Miete zahlen</button>`+trade}
+ else if(ph==='end'){mid=dice+msg;btn=(S.again&&!S.jail[p]&&!S.out[p])?rollBtn('Pasch! Nochmal würfeln',false):`<button class="b" data-a="end">Zug beenden</button>`;btn+=`<button class="b s" data-a="payrent">Miete zahlen</button>`+waiveB()+trade}
  else if(ph==='debt'){const d=S.debts[0];mid=`<div class="msg"><div>Offen: <b>${fmt(d.amt)}</b> an ${d.to>=0?nm(d.to):'die Stadt'}. Tippe deine Grundstücke an, um Gebäude zu verkaufen oder zu beleihen.</div></div>`+msg;
-  btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button><button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
+  btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button>${d.to>=0?`<button class="b" style="--c:#b5603f" data-a="forgive">${nm(d.to)}: Schuld erlassen</button>`:''}<button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
  const pW=G.cw-2*G.h-4*G.gap,pH=G.ch-2*G.h-4*G.gap,sw=Math.abs(rot(p))===90,aw=sw?pH:pW,ah=sw?pW:pH;
  const logo=`<div class="lrow"><div class="blogo" aria-hidden="true"><div><b>Rösropoly</b><span>Rösrath Edition</span></div></div><div class="pot" id="pot"><small>McDonald’s-Topf</small><b>${fmt(S.pot||0)}</b></div></div>`;
  return `<div id="act" style="--c:${c};width:${aw}px;height:${ah}px;transform:translate(${G.cw/2-aw/2}px,${G.ch/2-ah/2}px) rotate(${rot(p)}deg)">${logo}${head}${mid}<div class="btns">${btn}</div></div>`;
@@ -804,7 +811,7 @@ function showStart(){screen='start';const s=setup,saved=load();
   <div class="cols">${COLS.map(([c,l])=>`<button class="${s.cols[i]===c?'on':''}" style="background:${c}" data-a="col" data-p="${i}" data-c="${c}" aria-label="${l}" ${s.cols.slice(0,s.n).includes(c)&&s.cols[i]!==c?'disabled':''}></button>`).join('')}</div><div class="cars">${CARS.map(([k,l])=>`<button class="${s.cars[i]===k?'on':''}" data-a="car" data-p="${i}" data-c="${k}" ${used.includes(k)&&s.cars[i]!==k?'disabled':''}>${car(k,s.cols[i])}${l}</button>`).join('')}</div></div>`).join('')}
  <label class="chk"><input type="checkbox" data-a="flat" ${s.flat?'checked':''}> iPad liegt flach zwischen uns (Anzeige dreht sich zum Spieler)</label>
  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="b s" data-a="help">Kurzregeln</button><button class="b w" data-a="start" style="--c:#fff">Los geht’s</button></div>`,0)}
-function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12px"><button class="b r" data-a="new">Spiel neu starten</button><button class="b w" data-a="close" style="--c:#fff">Weiterspielen</button><button class="b s" data-a="help">Kurzregeln</button><button class="b s" data-a="toggleflat">${S.flat?'Drehen aus':'Drehen an'}</button><button class="b s" data-a="snd">${pref.sound?'Ton aus':'Ton an'}</button><button class="b s" data-a="dicesnd">${pref.dice?'Würfelgeräusch aus':'Würfelgeräusch an'}</button></div>
+function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12px"><button class="b r" data-a="new">Spiel neu starten</button><button class="b w" data-a="close" style="--c:#fff">Weiterspielen</button>${S?'<button class="b s" data-a="undo">Letzten Schritt rückgängig</button>':''}<button class="b s" data-a="help">Kurzregeln</button><button class="b s" data-a="toggleflat">${S.flat?'Drehen aus':'Drehen an'}</button><button class="b s" data-a="snd">${pref.sound?'Ton aus':'Ton an'}</button><button class="b s" data-a="dicesnd">${pref.dice?'Würfelgeräusch aus':'Würfelgeräusch an'}</button></div>
  <h3>Darstellung</h3><div class="row seg"><button class="${pref.theme!=='dark'?'on':''}" data-a="theme" data-v="light" style="padding:0 14px">Hell</button><button class="${pref.theme==='dark'?'on':''}" data-a="theme" data-v="dark" style="padding:0 14px">Dunkel</button></div>
  <h3>Bedenkzeit vor jedem Wurf</h3><div class="row seg">${[0,3,5,8].map(v=>`<button class="${pref.lock===v?'on':''}" data-a="lock" data-v="${v}" style="padding:0 14px">${v?v+' s':'aus'}</button>`).join('')}</div>`,S?rot(active()):0)}
 function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
@@ -884,6 +891,9 @@ function clickH(e){
   case 'gbuild':case 'gsell':act(a,i);return;
   case 'flat':setup.flat=el.checked;return;
   case 'start':if(new Set(setup.cars.slice(0,setup.n)).size<setup.n||new Set(setup.cols.slice(0,setup.n)).size<setup.n){fixCars();return showStart()}screen=null;pop=null;T=null;return newGame();
+  case 'undo':pop=null;if(!undoStep())toast(active(),'Nichts zum Rückgängigmachen','#3c4450');return;
+  case 'waiverent':if(S.rentDue){const d=S.rentDue;S.rentDue=null;log(`${nm(d.o)} erlässt ${nm(d.p)} die Miete (${fmt(d.amt)}).`);save()}return render();
+  case 'forgive':if(S.phase==='debt'&&S.debts.length&&S.debts[0].to>=0){const d=S.debts.shift();log(`${nm(d.to)} erlässt ${nm(d.p)} die Schuld (${fmt(d.amt)}).`);if(!S.debts.length)return settle();save()}return render();
   case 'resume':S=load();VP=S.pos.slice();screen=null;render();return resumeIfNeeded();
   case 'help':screen='help';return overlay();
   case 'back':screen='start';return overlay();
@@ -921,7 +931,7 @@ function clickH(e){
 }
 let recN=[];
 function recover(err){try{console.error('RECOVER '+(err&&err.stack||err))}catch(e){}try{localStorage.setItem('rp-lasterr',String(err&&err.stack||err).slice(0,1500)+' @'+new Date().toISOString())}catch(e){}
- const now=Date.now();recN=recN.filter(t=>now-t<6000);recN.push(now);if(recN.length>3)throw err;
+ const now=Date.now();recN=recN.filter(t=>now-t<6000);recN.push(now);if(recN.length>3){recN=[];try{if(undoStep()){toast(active(),'Letzter Schritt rückgängig gemacht','#3c4450');return}}catch(e){}throw err}
  busy=false;T=null;pendClaim=null;
  if(S){if(S.phase==='debt'&&!(S.debts&&S.debts.length))S.phase=S.resume||'end';if(['rolling','moving'].includes(S.phase))S.phase=S.resume||'end';try{save()}catch(e){}}
  screen=S?null:'start';try{render();if(S)toast(active(),'Kleiner Fehler abgefangen – weiter geht’s','#3c4450')}catch(e){}}
@@ -942,7 +952,7 @@ function resumeIfNeeded(){
 }
 S=load();
 try{if(S){VP=S.pos.slice();screen=null;render();resumeIfNeeded()}else render()}
-catch(err){S=null;VP=null;screen='start';try{render()}catch(e){}}
+catch(err){let ok=false;for(let k=0;k<6&&!ok;k++){try{ok=undoStep()}catch(e){}}if(!ok){S=null;VP=null;screen='start';try{render()}catch(e){}}}
 }
 </script>
 <script>
