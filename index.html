@@ -384,10 +384,15 @@ html.dark .claim,html.dark .ab button{background:color-mix(in srgb,var(--c) 26%,
 html.dark .stk b{color:#2b3b35}html.dark .ov{background:#060b09cc}
 html.dark .cell.mort .in::after{color:#f0a58c}
 html.dark .gcount b{color:#e09a7c}
+.box p.twnote,html.dark .box p.twnote{color:#fbf3e4}
+html.dark .dc.mine{background:var(--inset);border-color:var(--solid);box-shadow:none}
+.dg.dim{opacity:1}.dg.dim>i{opacity:.55}.dc span{font-size:13.5px}
+.mc b{font-size:.95em}.corner .sb{font-size:max(10px,calc(var(--u)*.135))}.blogo span{font-size:max(9.5px,calc(var(--u)*.12))}
+#act.sm .dicerow{gap:calc(var(--u)*.2)}#act.sm .stk{width:calc(var(--u)*.86);height:calc(var(--u)*.62)}#act.sm .stk b{font-size:calc(var(--u)*.125)}#act.sm #dice{gap:calc(var(--u)*.18)}#act.sm .die{--s:calc(var(--u)*.74)}
 </style>
 </head>
 <body>
-<div id="splash" style="position:fixed;inset:0;z-index:60;background:#fbf3e4;display:flex;align-items:center;justify-content:center;transition:opacity .6s"><img src="splash.jpg" alt="Rösropoly – Rösrath Edition" style="max-width:100%;max-height:100%;object-fit:contain"><div style="position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);width:min(60vw,420px);text-align:center;font:700 15px Outfit,system-ui,sans-serif;color:#fbf3e4;text-shadow:0 1px 3px #000a"><div id="ldtxt">Rösrath wird geladen …</div><div style="margin-top:8px;height:12px;border-radius:8px;background:#0006;border:2px solid #fbf3e4;overflow:hidden"><i id="ldbar" style="display:block;height:100%;width:0;background:#b5603f;transition:width .25s"></i></div></div></div>
+<div id="splash" style="position:fixed;inset:0;z-index:60;background:#1b2a24;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;transition:opacity .6s"><img src="splash.jpg" alt="Rösropoly – Rösrath Edition" style="min-height:0;max-width:100%;max-height:calc(100% - 66px);object-fit:contain;border-radius:10px"><div style="flex:none;width:min(80vw,460px);text-align:center;font:700 17px Barlow,system-ui,sans-serif;color:#fbf3e4"><div id="ldtxt">Rösrath wird geladen …</div><div style="margin-top:8px;height:10px;border-radius:5px;background:#0006;overflow:hidden"><i id="ldbar" style="display:block;height:100%;width:0;border-radius:5px;background:#c9704c;transition:width .25s"></i></div></div></div>
 <script>(function(){var s=document.getElementById("splash"),b=document.getElementById("ldbar"),t=document.getElementById("ldtxt"),p=0,msgs=["Rösrath wird geladen …","Straßen werden vermessen …","Fertighäuser werden aufgestellt …","Geldsäcke werden gefüllt …","Los geht’s!"];var iv=setInterval(function(){p=Math.min(100,p+4+Math.random()*9);if(b)b.style.width=p+"%";if(t)t.textContent=msgs[Math.min(4,Math.floor(p/25))];if(p>=100){clearInterval(iv);setTimeout(hide,350)}},120);function hide(){clearInterval(iv);if(!s)return;s.style.opacity="0";setTimeout(function(){s&&s.remove();s=null;window.dispatchEvent(new Event("resize"))},650)}s.addEventListener("click",hide)})();</script>
 <div id="board"></div>
 <div id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:40"></div>
@@ -904,8 +909,8 @@ function cellHTML(i){const f=F[i],R=rect(i),o=S?S.own[i]:undefined,iw=R.c?G.d:(R
 function tokPos(p,i){const R=rect(i),cx=R.x+R.w/2,cy=R.y+R.h/2,tw=G.u*.72,th=tw/2;
  const n=S.n,k=p;const off=[[-.2,-.17],[.2,.17],[.2,-.17],[-.2,.17]][k];const sc=R.c?1.2:1;
  const rot=R.r;const rad=rot*Math.PI/180;
- const solo=!R.c&&!VP.some((v,q)=>q!==p&&!S.out[q]&&v===i);const voll=!R.c&&VP.filter((v,q)=>!S.out[q]&&v===i).length>2;let ox=solo?0:off[0]*G.u*1.12,oy=solo?G.u*.42:off[1]*G.u*.8+G.u*.4;
- let scl=voll?.62:1;
+ const solo=!R.c&&!VP.some((v,q)=>q!==p&&!S.out[q]&&v===i);const voll=!R.c&&VP.filter((v,q)=>!S.out[q]&&v===i).length>2;let ox=solo?0:off[0]*G.u*1.12,oy=solo?G.u*.16:off[1]*G.u*(voll?.6:.7)+G.u*.24;
+ let scl=voll?.6:solo||R.c?1:.8;
  if(R.c){const D=G.d,cell=[[-.25,.27],[.25,.27],[-.25,.41],[.25,.41]][k];ox=cell[0]*D;oy=cell[1]*D;scl=.52;
   if(i===10&&S.jail[p]){ox=cell[0]*D*.7-D*.22;oy=cell[1]*D-D*.62;scl=.5}}
  const rx=ox*Math.cos(rad)-oy*Math.sin(rad),ry=ox*Math.sin(rad)+oy*Math.cos(rad);
@@ -915,7 +920,7 @@ function placeTokens(){if(!S)return;for(let p=0;p<S.n;p++){const t=$('tok'+p);if
 /* ---------- Darstellung ---------- */
 function seatXY(s){const{cw,ch,h,gap}=G;return{b:[cw/2,ch-h/2-gap],t:[cw/2,h/2+gap],l:[h/2+gap,ch/2],r:[cw-h/2-gap,ch/2]}[s]}
 function cardLen(s){const{cw,ch,h,gap}=G;return (s==='b'||s==='t'?cw:ch)-2*h-2*gap}
-const KURZ={1:'Orff-Str.',3:'Hasbach',6:'Rambrück.',5:'Bhf. Rösr.',11:'Sülzt.-Pl.',14:'Steph.hd.',15:'Halt Hoffn.',16:'Kammerbr.',18:'Eulenbr.',19:'Scharrenb.',24:'Königsf.',25:'Stümpen',27:'Hoffn.thal',28:'Parksauna',32:'Kleineich.',34:'Wasserw.',35:'A3'};
+const KURZ={1:'Orff-Str.',3:'Hasbach',6:'Rambrück.',5:'Bhf. Rösr.',11:'Sülzt.-Pl.',14:'Steph.hd.',15:'Halt Hoffn.',16:'Kammerbr.',18:'Eulenbr.',19:'Scharrenb.',24:'Königsf.',25:'Stümpen',27:'Hoffn.thal',28:'Parksauna',32:'Kleineich.',34:'Wasserw.',35:'A3',37:'Lügh.',39:'Menzl.'};
 function chips(p){const ids=Object.keys(S.own).map(Number).filter(i=>S.own[i]===p).sort((x,y)=>x-y);
  if(!ids.length)return '<div class="deeds"><em>Noch keine Straßen</em></div>';
  const perRow=Math.max(1,Math.floor((cardLen(S.seat[p])-G.u*.3)/(cardLen(S.seat[p])<G.u*7.5?G.u*.67:G.u*.85))),big=ids.length<=perRow*(cardLen(S.seat[p])<G.u*7.5?1:2);
@@ -953,7 +958,7 @@ function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:
   btn=`<button class="b" data-a="paydebt" ${S.cash[p]>=d.amt?'':'disabled'}>Bezahlen</button><button class="b s" data-a="trade">Verkaufen/Handeln</button><button class="b r" data-a="bankrupt">Aufgeben – pleite</button>`}
  const pW=G.cw-2*G.h-4*G.gap,pH=G.ch-2*G.h-4*G.gap,sw=Math.abs(rot(p))===90,aw=sw?pH:pW,ah=sw?pW:pH;
  const logo=`<div class="lrow"><div class="blogo" aria-hidden="true"><div><b>Rösropoly</b><span>Rösrath Edition</span></div></div><div class="pot" id="pot"><small>McDonald’s-Topf</small><b>${fmt(S.pot||0)}</b></div></div>`;
- return `<div id="act" style="--c:${c};width:${aw}px;height:${ah}px;transform:translate(${G.cw/2-aw/2}px,${G.ch/2-ah/2}px) rotate(${rot(p)}deg)">${logo}${head}${mid}<div class="btns">${btn}</div></div>`;
+ return `<div id="act" class="${aw<G.u*5.2?'sm':''}" style="--c:${c};width:${aw}px;height:${ah}px;transform:translate(${G.cw/2-aw/2}px,${G.ch/2-ah/2}px) rotate(${rot(p)}deg)">${logo}${head}${mid}<div class="btns">${btn}</div></div>`;
 }
 
 function render(){
@@ -994,7 +999,7 @@ function fixCars(){const uc=[];for(let i=0;i<setup.n;i++){if(uc.includes(setup.c
 function worth(p){let w=S.cash[p],liq=S.cash[p];Object.keys(S.own).forEach(i=>{if(S.own[i]!==p)return;const f=F[i],h=hsOf(i),hc=f.g?HC[f.g]:0;w+=(S.mort[i]?f.price/2:f.price)+h*hc;if(!S.mort[i])liq+=f.price/2+h*hc/2});return{w,liq}}
 function showDash(p){const{w,liq}=worth(p),n=Object.values(S.own).filter(o=>o===p).length;
  const who=i=>S.own[i]===undefined?'<span style="color:#7d8a9e">frei</span>':S.own[i]===p?'':`<span style="color:${PC[S.own[i]]}">${nm(S.own[i])}</span>`;
- const chip=i=>{const f=F[i],mine=S.own[i]===p,h=hsOf(i);return `<button class="dc ${mine?'mine':''}" data-a="info" data-i="${i}"><b>${f.name}</b><span>${mine?(S.mort[i]?'beliehen':'Miete '+fmt(rentOf(i,7))+(f.t==='util'?' (bei 7)':'')+(h?' · '+(h===5?'MFH':h+' Haus'+(h>1?'äuser'.slice(1):'')):'')):who(i)+' · '+fmt(f.price)}</span></button>`};
+ const chip=i=>{const f=F[i],mine=S.own[i]===p,h=hsOf(i);return `<button class="dc ${mine?'mine':''}" data-a="info" data-i="${i}"><b>${f.name}</b><span>${mine?(S.mort[i]?'beliehen':'Miete '+fmt(rentOf(i,7))+(f.t==='util'?' (bei 7)':'')+(h?' · '+(h===5?'MFH':h+(h>1?' Häuser':' Haus')):'')):who(i)+' · '+fmt(f.price)}</span></button>`};
  const groups=[1,2,3,4,5,6,7,8].map(g=>{const ids=grp(g),mine=ids.filter(i=>S.own[i]===p).length;
   let st=mine===ids.length?(ids.some(i=>S.mort[i])?'Komplett – erst auslösen, dann bauen':'Komplett – du kannst bauen ('+fmt(HC[g])+' je Haus)'):mine?'Dir fehlen '+(ids.length-mine)+' – '+ids.filter(i=>S.own[i]!==p).map(i=>plain(F[i].name)+(S.own[i]===undefined?' (frei)':' ('+S.names[S.own[i]]+')')).map(esc).join(', '):'';
   return `<div class="dg ${mine?'':'dim'}"><i style="background:${GC[g]}"></i><div><div class="dcs">${ids.map(chip).join('')}</div>${st?`<div class="dst">${st}</div>`:''}</div></div>`}).join('');
@@ -1005,7 +1010,7 @@ function showDash(p){const{w,liq}=worth(p),n=Object.values(S.own).filter(o=>o===
  <p style="font-size:13px;margin-top:4px">Maximal flüssig = Bargeld + alles beleihen + alle Gebäude verkaufen. ${S.free[p]?'Freifahrtscheine: '+S.free[p]+'.':''}${S.jail[p]?' Sitzt in der Polizeiwache.':''}</p>
  <h3>Deine Farbgruppen</h3>${groups}${ru}
  <h3>Vergleich</h3><table class="cmp"><tr><td></td><td>Bargeld</td><td>Vermögen</td><td>Grundst.</td></tr>${rank.map(r=>`<tr><td style="color:${PC[r.q]};font-weight:800">${nm(r.q)}</td><td>${fmt(S.cash[r.q])}</td><td>${fmt(r.w)}</td><td>${Object.values(S.own).filter(o=>o===r.q).length}</td></tr>`).join('')}</table>
- <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p))}
+ <div class="row foot" style="justify-content:flex-end"><button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p))}
 function showStart(){screen='start';const s=setup,saved=load();
  const used=s.cars.slice(0,s.n);
  showOv(`<div style="display:flex;justify-content:center;margin-bottom:6px"><div class="st-logo" style="background:#b5603f;border:4px solid #fbf3e4;outline:3px solid #b5603f;border-radius:14px;padding:6px;box-shadow:0 8px 18px #0003"><div style="border:3px solid #fbf3e4;border-radius:9px;padding:10px 30px 8px;text-align:center"><h2 style="margin:0;font-size:44px;line-height:1;color:#fbf3e4;font-weight:800">Rösropoly</h2><div style="color:#fbf3e4;font-weight:800;letter-spacing:.08em;font-size:15px;margin-top:4px">Rösrath Edition</div></div></div></div><p>Kauft Rösrath Stück für Stück – von der Carl-Orff-Straße bis Menzlingen. Wer zuletzt nicht pleite ist, gewinnt.</p>
@@ -1073,12 +1078,12 @@ function showTrade(){const{a,b,ga,gb,ma,mb,step}=T,others=alive().filter(q=>q!==
  if(step==='edit'){
   showOv(`<h2>Handeln</h2>${others.length>1?`<p>Mit wem handelst du?</p><div class="row seg">${others.map(q=>`<button class="${b===q?'on':''}" data-a="tpartner" data-q="${q}" style="padding:0 14px">${nm(q)}</button>`).join('')}</div>`:''}
   ${b==null?'':`<div class="tl" style="margin-top:12px"><div class="col" style="border-top:5px solid ${PC[a]}"><h4 style="color:${PC[a]}">Du gibst (${nm(a)})</h4>${list(a,ga,'a')}<h4 style="margin-top:10px">Geld</h4>${money('a',ma)}</div><div class="col" style="border-top:5px solid ${PC[b]}"><h4 style="color:${PC[b]}">Du bekommst (von ${nm(b)})</h4>${list(b,gb,'b')}<h4 style="margin-top:10px">Geld</h4>${money('b',mb)}</div></div>${ow?`<button class="twaive ${T.waive?'on':''}" data-a="twaive"><span class="ck">${T.waive?'✓':''}</span><span><b>Miete erlassen</b><small>${nm(ow.to)} verzichtet auf ${fmt(ow.amt)} offene Miete von ${nm(ow.from)}</small></span></button>`:''}${summary}`}
-  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="b s" data-a="tcancel">Abbrechen</button><button class="b w" data-a="toffer" ${b==null||(!ga.length&&!gb.length&&!ma&&!mb&&!wv)?'disabled':''}>Angebot an ${b==null?'…':nm(b)} geben</button></div>`,rot(a));
+  <div class="row foot" style="justify-content:flex-end"><button class="b s" data-a="tcancel">Abbrechen</button><button class="b w" data-a="toffer" ${b==null||(!ga.length&&!gb.length&&!ma&&!mb&&!wv)?'disabled':''}>Angebot an ${b==null?'…':nm(b)} geben</button></div>`,rot(a));
  }else{
   const ok=S.cash[a]>=ma&&S.cash[b]>=mb;
   const fees=[...ga.filter(i=>S.mort[i]).map(i=>`${nm(b)} zahlt ${fmt(fee10(i))} Zinsen für ${esc(plain(F[i].name))}`),...gb.filter(i=>S.mort[i]).map(i=>`${nm(a)} zahlt ${fmt(fee10(i))} Zinsen für ${esc(plain(F[i].name))}`)];
   showOv(`<h2 style="color:${PC[b]}">${nm(b)}, ein Angebot von ${nm(a)}!</h2>${summary}${wv?`<p class="twnote">Mit diesem Handel ist die offene Miete von ${fmt(ow.amt)} erlassen.</p>`:''}${fees.length?`<p style="font-size:14px">${fees.join(' · ')}</p>`:''}${ok?'':'<p style="color:#a8461f">Einer von euch hat nicht genug Geld dafür.</p>'}
-  <div class="row" style="margin-top:14px;justify-content:center"><button class="b big r" data-a="tno">Ablehnen</button><button class="b big" style="--c:#3f7a58" data-a="tyes" ${ok?'':'disabled'}>Annehmen</button></div>`,rot(b));
+  <div class="row foot" style="justify-content:center"><button class="b big r" data-a="tno">Ablehnen</button><button class="b big" style="--c:#3f7a58" data-a="tyes" ${ok?'':'disabled'}>Annehmen</button></div>`,rot(b));
  }
 }
 
