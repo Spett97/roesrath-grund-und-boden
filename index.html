@@ -7,14 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Rösropoly">
-<meta name="theme-color" content="#e7ebe6">
+<meta name="theme-color" content="#dde2da">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>Rösropoly</title>
 <meta name="claude:search" content="Rösropoly: Grundstücks-Brettspiel für 2–4 Spieler an einem flach liegenden iPad. Ortsteile von Rösrath kaufen, Fertighäuser und Mehrfamilienhäuser bauen, Miete kassieren, handeln, bis alle anderen pleite sind. Spielfiguren sind Autos.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#e7ebe6;--panel:#ffffff;--line:#c9cfc8;--ink:#1f2630;--mute:#6b7480;--inset:#f1f3ef;--btn2:#e6e9e4;--die:#fbf7ef;--pip:#1b2230;--u:60px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -244,6 +242,148 @@ html.dark .ab button.lv{background:#263044}
 #fw .fwt small{display:block;color:#fbf3e4;letter-spacing:.2em;text-transform:uppercase;font-weight:800;font-size:18px;opacity:.8}#fw .fwt b{display:block;font-size:clamp(44px,8vw,110px);font-weight:900;text-shadow:0 0 30px #000,0 4px 0 #0008;-webkit-text-stroke:2px #fbf3e4}
 #fw .fwt span{display:block;margin-top:18px;color:#fbf3e4aa;font-size:16px}
 .gcount{margin:10px 0 0;text-align:center;font-size:15px;color:var(--mute)}.gcount b{color:#b5603f}
+/* ===== Optik 2: Brettspiel-Look (Papier, Salbei-Matte, Schildschrift) ===== */
+@font-face{font-family:Barlow;font-weight:400 600;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700 900;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:400 600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:700 900;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Outfit;font-weight:800;font-display:swap;src:url(fonts/outfit-latin-800-normal.woff2) format("woff2")}
+:root{--bg:#dde2da;--panel:#fcfcf9;--line:#cdd3ca;--ink:#22302b;--mute:#5f6c65;--inset:#eff2ec;--btn2:#e4e9e1;--frame:#2b3b35;--mat:#c3d0c2;--mat2:#b3c3b3;--cell:#fbfaf5;--corner:#f1efe6;--solid:#2b3b35;--on:#fff;--sc:"Barlow SC","Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;--sh:0 1px 2px #1c2a241f,0 6px 18px #1c2a2424}
+html,body{font-family:Barlow,system-ui,sans-serif}
+.blogo,.st-logo{font-family:Outfit,system-ui,sans-serif}
+#board{background:var(--frame);border-radius:calc(var(--u)*.14);box-shadow:0 0 0 3px var(--frame),0 1vmin 3vmin #1c2a2440}
+.cell{background:var(--cell);box-shadow:inset 0 0 0 .75px var(--frame)}
+.cell.corner{background:var(--corner)}
+.cell:active{filter:brightness(.95)}
+.bar{height:24%;box-shadow:inset 0 -1.5px 0 var(--frame);padding-bottom:2px;gap:2px}
+.bar svg{height:86%}
+.nm,.sb,.pr{font-family:var(--sc)}
+.cell:not(.corner) .nm{font-weight:700;font-size:calc(var(--u)*.172);letter-spacing:.025em;line-height:1.02;margin-top:6%}
+.corner .nm{font-weight:700;font-size:calc(var(--u)*.215);line-height:1.02}
+.sb{font-size:calc(var(--u)*.135);margin-top:2%;font-weight:600}
+.pr{font-size:calc(var(--u)*.17);font-weight:700;color:var(--ink);margin-bottom:13%;font-variant-numeric:tabular-nums}
+.ic{width:42%;margin-top:7%}
+.cell.stn .sb{display:none}
+.corner .ic{width:34%}
+.own{height:8.5%;box-shadow:inset 0 1.5px 0 var(--frame)}
+.cell.mort::after{content:none}.cell.mort .in::after{content:"beliehen";position:absolute;left:0;right:0;bottom:27%;font-family:var(--sc);font-size:calc(var(--u)*.17);font-weight:700;color:#9a3b1f}
+.tok{width:calc(var(--u)*.72);filter:drop-shadow(0 2px 2px #1c2a2470)}
+
+#center{background:var(--mat) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1100 760' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.34' stroke-width='2'%3E%3Cpath d='M-20 90C120 40 190 170 330 130S520 10 700 70 960 190 1120 90'/%3E%3Cpath d='M-20 140C110 95 200 220 340 180S540 60 700 120 950 240 1120 140'/%3E%3Cpath d='M-20 190C100 150 210 270 350 230S560 110 700 170 940 290 1120 190'/%3E%3Cpath d='M-20 600C140 540 230 690 390 640S640 530 790 600 980 720 1120 630'/%3E%3Cpath d='M-20 650C140 590 230 740 390 690S640 580 790 650 980 770 1120 680'/%3E%3Cpath d='M-20 550C140 490 230 640 390 590S640 480 790 550 980 670 1120 580'/%3E%3C/g%3E%3Cpath d='M60 -20C20 130 160 200 90 330S-10 520 80 600 150 700 120 790' fill='none' stroke='%237fa3ad' stroke-opacity='.5' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+
+.pc,#act,.corn{background:var(--panel);border:0;box-shadow:var(--sh)}
+.pc{border-radius:calc(var(--u)*.16);--ct:color-mix(in srgb,var(--c) 70%,#000);gap:calc(var(--u)*.1)!important}
+.pc.on{box-shadow:0 0 0 3px var(--ct),var(--sh)}
+.pc .r1 .n{color:var(--ct);font-weight:700;font-size:calc(var(--u)*.27)}
+.pc .r1 .tags{font-family:var(--sc);font-size:calc(var(--u)*.16)}
+.pc .r1 .cash{font-family:var(--sc);font-weight:700;font-size:calc(var(--u)*.42);font-variant-numeric:tabular-nums}
+.pc .cash small{font-size:calc(var(--u)*.145);font-family:Barlow,system-ui,sans-serif;margin-top:2px}
+.claim,.ab button{background:color-mix(in srgb,var(--c) 14%,var(--panel));border:1.5px solid color-mix(in srgb,var(--c) 60%,transparent);border-radius:calc(var(--u)*.12);color:var(--ink);font-weight:700}
+.pc .claim{font-size:calc(var(--u)*.17);line-height:1.08}
+.pc .claim:disabled{opacity:.5}
+.deeds{gap:4px}
+.mc{width:calc(var(--u)*.79);min-width:0;height:calc(var(--u)*.47);background:var(--cell);border:1px solid color-mix(in srgb,var(--frame) 55%,transparent);border-radius:4px;color:var(--ink);font-family:var(--sc);font-weight:700;font-size:max(10px,calc(var(--u)*.155))!important;padding:0;line-height:1.15;white-space:nowrap}
+.mc i{height:26%;margin-bottom:auto}
+.mc b{display:flex;gap:2px;height:22%;align-items:center;color:var(--ink);font-size:.86em;margin-bottom:auto}
+.mc:not(:has(b)){justify-content:flex-start}.mc:not(:has(b))::after{content:"";margin-bottom:auto}
+.mc b u{display:block;width:calc(var(--u)*.06);height:calc(var(--u)*.06);background:#33473f;border-radius:1px}
+.tq{border:1px solid color-mix(in srgb,var(--frame) 60%,transparent);font-family:var(--sc)}
+.pc.narrow .r1 .n{flex:1 1 0;order:-6}
+.pc.narrow .r1{row-gap:calc(var(--u)*.05)}
+.pc.narrow .r1 .tags:empty{display:none}
+.pc.narrow .safe{max-width:none;min-height:40px;flex:1 1 52%}.pc.narrow .r1:has(.safe) .n{flex:0 0 32%}
+.pc.narrow.auc .r1 .n{flex:1 1 30%}.pc.narrow.auc .r1 .cash{order:-4;margin-right:0}.pc.narrow.auc .ab{flex:1 0 100%}.pc.narrow.auc .ab button{flex:1}
+.pot small{white-space:nowrap}.lrow{gap:calc(var(--u)*.2)}.blogo div{padding:calc(var(--u)*.05) calc(var(--u)*.24)}.pot{padding:calc(var(--u)*.08) calc(var(--u)*.14)}.deeds.tiny .tq{width:calc(var(--u)*.34);height:calc(var(--u)*.34)}
+.pc.narrow .r1 .cash{font-size:calc(var(--u)*.37)}
+.pc.narrow .mc{width:calc(var(--u)*.62);height:calc(var(--u)*.44);font-size:max(8.6px,calc(var(--u)*.13))!important}
+.botb{background:var(--solid);color:var(--on);border-radius:4px;font-weight:700}
+
+#act{border-radius:calc(var(--u)*.18);--cb:color-mix(in srgb,var(--c) 80%,#000)}
+.who{font-weight:700;font-size:calc(var(--u)*.34);line-height:1.1}
+.who span{color:color-mix(in srgb,var(--c) 70%,#000)}
+.sub{font-size:calc(var(--u)*.185);font-variant-numeric:tabular-nums}
+.msg{font-size:calc(var(--u)*.18);color:var(--ink)}
+.msg div+div{opacity:.62}
+.blogo{border-radius:9px;box-shadow:0 0 0 2px #b5603f,0 2px 6px #1c2a2433}.blogo div{border-radius:6px}
+.pot{background:var(--inset);border:0;border-radius:calc(var(--u)*.12);padding:calc(var(--u)*.09) calc(var(--u)*.2)}
+.pot small{text-transform:none;letter-spacing:0;font-size:calc(var(--u)*.145);font-weight:600}
+.pot b{font-family:var(--sc);font-size:calc(var(--u)*.32);font-variant-numeric:tabular-nums}
+.die{--s:calc(var(--u)*.86);border-radius:18%;background:linear-gradient(160deg,#fffefb,#f3eee2);box-shadow:inset 0 0 0 1px #d9d1bf,inset 0 calc(var(--s)*-.05) 0 #e2dac8,0 calc(var(--s)*.06) calc(var(--s)*.12) #1c2a2440}
+.die i{background:#26332d}
+.die.blank{background:var(--inset);box-shadow:inset 0 0 0 1.5px var(--line)}
+.stk i,.stk b{border:1px solid #2b3b3588;border-radius:calc(var(--u)*.07)}
+.stk b{font-family:var(--sc);font-size:calc(var(--u)*.15);font-weight:700;letter-spacing:.02em;color:#2b3b35;box-shadow:inset 0 0 0 calc(var(--u)*.04) #fff8}
+.stk-tick i,.stk-tick b{background:#e8c887}.stk-nach i,.stk-nach b{background:#b9cdb9}
+.cardtxt.c-tick,.cardtxt.c-nach,.cardtxt{box-shadow:inset 0 0 0 calc(var(--u)*.05) #fff9,0 0 0 1px #2b3b3566,0 6px 16px #1c2a2430;font-size:calc(var(--u)*.215)}
+.cardtxt.c-tick{background:#f0d9a8}.cardtxt.c-nach{background:#cfdfce}
+.cardtxt small{text-transform:none;letter-spacing:0;color:#4a4a35;font-weight:700}
+.mini{border-radius:10px;font-size:calc(var(--u)*.19)}
+
+.b{border-radius:calc(var(--u)*.14);font-weight:700;font-size:calc(var(--u)*.22);background:var(--cb,var(--c));box-shadow:inset 0 -2px 0 #0003,0 1px 3px #1c2a2433}
+.b:active{transform:translateY(1px);box-shadow:inset 0 1px 0 #0003}
+.b.s{background:var(--btn2);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--frame) 16%,transparent);font-weight:700}
+.b.w,html.dark .b.w{background:var(--solid);color:var(--on);box-shadow:inset 0 -2px 0 #0003}
+.b.r{background:#a3423a;box-shadow:inset 0 -2px 0 #0003}
+.b:disabled{opacity:.42}
+.corn{background:var(--panel)}
+
+.ov{background:#1a2722b8}
+.box{border:0;border-radius:16px;box-shadow:0 24px 70px #0f1a1566;padding:24px}
+.box h2{font-weight:700;font-size:29px;line-height:1.1;letter-spacing:-.005em}
+.box h3{color:var(--ink);font-weight:700}
+.box p{color:var(--mute);font-size:16px}
+.box .b{border-radius:10px;font-size:17px;padding:0 20px;min-height:48px}
+.box .b.big{font-size:20px;min-height:58px}
+.box .foot{position:sticky;bottom:-24px;margin:18px -24px -24px;padding:14px 24px;background:var(--panel);box-shadow:0 -1px 0 var(--line);z-index:2}
+.seg button{border-radius:10px;font-weight:700}.seg button.on{background:var(--solid);color:var(--on)}
+.pl{border:0;border-radius:12px;padding:14px}
+.pl>.row>b{color:color-mix(in srgb,var(--c) 70%,#000)!important;font-size:18px}
+.pl input,.nl input{border-width:1.5px;border-radius:8px}
+.nl{font-weight:700}
+.cols button{box-shadow:none}.cols button.on{border-color:var(--panel);box-shadow:0 0 0 3px var(--ink)}
+.cars button{background:var(--panel);border-radius:8px;font-size:12px}
+.pcard{border:0;border-radius:12px;background:var(--cell);box-shadow:0 0 0 1.5px #2b3b35,var(--sh)}
+.pcard .hd{color:#fff;padding:18px 16px 16px;background-image:linear-gradient(#1c2a2459,#1c2a2459);box-shadow:inset 0 0 0 5px transparent,inset 0 0 0 6.5px #ffffff73}
+.pcard .hd em{text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;opacity:.95;margin-bottom:2px}
+.pcard .hd b{font-family:var(--sc);font-size:32px;letter-spacing:.01em}.pcard .hd span{opacity:.95;font-size:15px}
+.pcard td{border-top:1px solid #2b3b351f}.pcard td+td{font-weight:700;font-variant-numeric:tabular-nums}
+.pcard tr.cur td{background:#f0dfb3}
+.pcard .ft{border-top:1px solid #2b3b351f;color:#4c5953}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acts .b{line-height:1.15;padding:6px 12px}.acts .b.w{grid-column:1/-1}
+.tl .col{border-radius:12px;padding:12px}
+.tc{border:0;box-shadow:0 0 0 1px var(--line);border-radius:7px;background:var(--panel)}
+.tc i{height:9px}.tc b{font-family:var(--sc);font-size:16px}.tc span{font-size:13px}
+.tc.on,html.dark .tc.on{background:var(--inset);box-shadow:0 0 0 3px var(--solid)}
+.tc:disabled{opacity:.5}
+.money{display:grid;grid-template-columns:auto auto 1fr auto auto;gap:4px}
+.money b{min-width:0;font-family:var(--sc);font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.money button{min-width:42px;padding:0 4px;border-radius:8px;font-family:var(--sc);font-size:17px;font-weight:700}
+.tsum>div{border-left:0;padding-left:0}.tsum small{color:color-mix(in srgb,var(--c,var(--mute)) 68%,#14201b);font-size:14px}
+.stats b,.cmp td+td{font-variant-numeric:tabular-nums}.stats b{font-family:var(--sc);font-size:24px}
+.dc.mine{border-color:var(--solid);background:var(--inset)}.dc.mine span{color:var(--mute)}
+.twaive{border-width:2px;border-radius:12px}
+.gcount b{color:#a4512f}
+.money-fx{font-family:var(--sc)}
+
+html.dark{--bg:#0e1513;--panel:#1b2623;--line:#33433d;--ink:#e9efe9;--mute:#9fb0a7;--inset:#24322d;--btn2:#2d3d37;--frame:#0a100e;--mat:#121c19;--cell:#1f2b27;--corner:#273530;--solid:#e4ebe3;--on:#16211d;--sh:0 1px 2px #0006,0 6px 18px #0005}
+html.dark #board{background:var(--frame);box-shadow:0 0 0 3px var(--frame),0 1vmin 3vmin #000a}
+html.dark #center{background-blend-mode:normal;background-image:none}
+html.dark .cell{background:var(--cell);box-shadow:inset 0 0 0 .75px #42544d}html.dark .cell.corner{background:var(--corner)}
+html.dark .pr{color:var(--ink)}
+html.dark .pc,html.dark #act,html.dark .corn,html.dark .tc,html.dark .dc,html.dark .cars button,html.dark .pl input{background:var(--panel);color:var(--ink)}
+html.dark #act{box-shadow:var(--sh)}
+html.dark .pot{background:var(--inset)}
+html.dark .pc,html.dark #act{--ct:color-mix(in srgb,var(--c) 72%,#fff)}
+html.dark .who span,html.dark .tsum small,html.dark .pl>.row>b{color:color-mix(in srgb,var(--c) 72%,#fff)!important}
+html.dark .mc{background:var(--inset);border-color:#5a6d65}html.dark .mc b u{background:#cfdcd2}
+html.dark .msg,html.dark .box p,html.dark .chk{color:var(--mute)}html.dark .msg{color:var(--ink)}
+html.dark .seg button.on,html.dark .tp.on{background:var(--solid);color:var(--on)}
+html.dark .pcard{background:#fbfaf5}html.dark .cols button.on{border-color:var(--inset)}
+html.dark .claim,html.dark .ab button{background:color-mix(in srgb,var(--c) 26%,var(--panel));color:var(--ink)}
+html.dark .stk b{color:#2b3b35}html.dark .ov{background:#060b09cc}
+html.dark .cell.mort .in::after{color:#f0a58c}
+html.dark .gcount b{color:#e09a7c}
 </style>
 </head>
 <body>
@@ -274,7 +414,7 @@ const ANG={b:0,l:90,t:180,r:-90};
 const SEATS={2:['b','t'],3:['b','l','t'],4:['b','l','t','r']};
 const st=(name,sub,g,price)=>({t:'st',name,sub,g,price});
 const F=[
- {t:'go',name:'Los',sub:'drüber +200 € · drauf +400 €'},
+ {t:'go',name:'Los',sub:'drüber +200 € genau drauf +400 €'},
  st('Carl-Orff-Straße','Rösrath',1,60),
  {t:'nach',name:'Nach'+SH+'bar'+SH+'schaft'},
  st('Hasbach-Ecke','Rösrath',1,60),
@@ -312,7 +452,7 @@ const F=[
  {t:'rail',name:'A3-An'+SH+'schluss',sub:'Scharrenbroich',price:200},
  {t:'tick',name:'Dorf'+SH+'geflüster'},
  st('Lüg'+SH+'hausen','Rösrath-',8,350),
- {t:'tax',name:'Rheinberg-'+SH+'Casino',sub:'100 € verzockt',amt:100,casino:1},
+ {t:'tax',name:'Rheinberg-Casino',sub:'100 € verzockt',amt:100,casino:1},
  st('Menz'+SH+'lingen','Rösrath-',8,400),
 ];
 F.forEach(f=>{if(f.t==='st'&&f.sub==='Rösrath-'){f.sub='Rösrath-'+f.name.replace(/\u00AD/g,'')}});
@@ -386,21 +526,21 @@ function car(type,col){const c=BODY[type]||BODY.limo,id='cg'+(gid++);
  <rect x="57.2" y="16.6" width="4" height="1.9" rx=".9" fill="#fff8d6"/><rect x="2.6" y="17.4" width="2.8" height="1.7" rx=".8" fill="#e23a3a"/>
  <rect x="27" y="18.6" width="2.6" height=".6" rx=".3" fill="#000" opacity=".35"/>
  ${c.wh.map(wheel).join('')}</svg>`}
-function house(){return `<svg viewBox="0 0 24 22"><polygon points="4,11 15,11 15,21 4,21" fill="#f6f1e6"/><polygon points="15,11 21,8.5 21,18.5 15,21" fill="#c7bea9"/><polygon points="2.5,11.5 9.5,3 16.5,11.5" fill="#43c46b"/><polygon points="9.5,3 16.5,11.5 22,8.8 15,1" fill="#2a8a49"/><rect x="8" y="15" width="3" height="6" fill="#7a5a3a"/></svg>`}
-function mfh(){return `<svg viewBox="0 0 30 26"><polygon points="3,8 19,8 19,25 3,25" fill="#f6f1e6"/><polygon points="19,8 27,5 27,22 19,25" fill="#c7bea9"/><polygon points="1.5,8.5 19.5,8.5 27.5,5.2 10,2.5" fill="#e0577e"/><polygon points="19.5,8.5 27.5,5.2 27.5,6.6 19.5,10" fill="#8a2a45"/>${[5,9.5,14].map(x=>[11,15.5,20].map(y=>`<rect x="${x}" y="${y}" width="2.6" height="2.6" fill="#4a6a8a"/>`).join('')).join('')}</svg>`}
+function house(){return `<svg viewBox="0 0 24 22"><polygon points="4,11 15,11 15,21 4,21" fill="#f6f1e6"/><polygon points="15,11 21,8.5 21,18.5 15,21" fill="#c7bea9"/><polygon points="2.5,11.5 9.5,3 16.5,11.5" fill="#40564d"/><polygon points="9.5,3 16.5,11.5 22,8.8 15,1" fill="#2b3b35"/><rect x="8" y="15" width="3" height="6" fill="#7a5a3a"/></svg>`}
+function mfh(){return `<svg viewBox="0 0 30 26"><polygon points="3,8 19,8 19,25 3,25" fill="#f6f1e6"/><polygon points="19,8 27,5 27,22 19,25" fill="#c7bea9"/><polygon points="1.5,8.5 19.5,8.5 27.5,5.2 10,2.5" fill="#b5603f"/><polygon points="19.5,8.5 27.5,5.2 27.5,6.6 19.5,10" fill="#8a452b"/>${[5,9.5,14].map(x=>[11,15.5,20].map(y=>`<rect x="${x}" y="${y}" width="2.6" height="2.6" fill="#4a6a8a"/>`).join('')).join('')}</svg>`}
 const ICON={
- go:`<svg viewBox="0 0 40 30" style="transform:scaleX(-1)"><path d="M36,15 L24,5 L24,11 L4,11 L4,19 L24,19 L24,25 Z" fill="#7ee06e"/><path d="M36,15 L24,25 L24,19 L4,19 L4,16 L24,16 L24,22Z" fill="#000" opacity=".2"/></svg>`,
- jail:`<svg viewBox="0 0 40 30"><polygon points="6,12 26,12 26,29 6,29" fill="#e8e4da"/><polygon points="26,12 34,9 34,26 26,29" fill="#b8b2a4"/><polygon points="4,12 17,6 28,12" fill="#5a6b80"/><polygon points="17,6 28,12 36,9 25,3" fill="#3f4d5e"/><rect x="9" y="15" width="14" height="4" fill="#3a6fb0"/><text x="16" y="18.3" text-anchor="middle" font-size="3.4" font-weight="800" fill="#fff" font-family="Outfit,sans-serif">POLIZEI</text><rect x="13" y="21" width="6" height="8" fill="#5a4a3a"/><rect x="24.5" y="0.5" width="5" height="3.5" rx="1.5" fill="#46a6ff"/></svg>`,
+ go:`<svg viewBox="0 0 40 30" style="transform:scaleX(-1)"><path d="M36,15 L24,5 L24,11 L4,11 L4,19 L24,19 L24,25 Z" fill="#5c8b68"/><path d="M36,15 L24,25 L24,19 L4,19 L4,16 L24,16 L24,22Z" fill="#000" opacity=".2"/></svg>`,
+ jail:`<svg viewBox="0 0 40 30"><polygon points="6,12 26,12 26,29 6,29" fill="#e8e4da"/><polygon points="26,12 34,9 34,26 26,29" fill="#b8b2a4"/><polygon points="4,12 17,6 28,12" fill="#5a6b80"/><polygon points="17,6 28,12 36,9 25,3" fill="#3f4d5e"/><rect x="9" y="15" width="14" height="4" fill="#3a6fb0"/><text x="16" y="18.3" text-anchor="middle" font-size="3.4" font-weight="800" fill="#fff" font-family="Outfit,sans-serif">POLIZEI</text><rect x="13" y="21" width="6" height="8" fill="#5a4a3a"/><rect x="24.5" y="0.5" width="5" height="3.5" rx="1.5" fill="#4d7fae"/></svg>`,
  park:`<svg viewBox="0 0 40 34"><ellipse cx="20" cy="32" rx="15" ry="1.8" fill="#000" opacity=".35"/><path d="M6,14 Q6,3 20,3 Q34,3 34,14 Z" fill="#d49a52"/><path d="M6,14 Q6,3 20,3 Q34,3 34,14 Z" fill="url(#bun)"/>${[11,16,21,26,29,14,24].map((x,k)=>`<ellipse cx="${x}" cy="${k<5?7+k%2*2:10}" rx="1" ry=".6" fill="#f6e7c8"/>`).join('')}<path d="M5,15 Q9,13 13,15 Q17,17 21,15 Q25,13 29,15 Q33,17 35,15 L35,17 L5,17Z" fill="#7fae5a"/><rect x="6" y="17" width="28" height="2.5" fill="#e8b23a"/><rect x="5" y="19.5" width="30" height="5" rx="2.5" fill="#6b3f2a"/><path d="M6,25 L34,25 Q34,30 20,30 Q6,30 6,25Z" fill="#c98a45"/><defs><linearGradient id="bun" x1="0" x2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs></svg>`,
- gojail:`<svg viewBox="0 0 40 30"><path d="M4,20 L18,20 L18,25 L27,16 L18,7 L18,12 L4,12Z" fill="#c2a06b"/><rect x="30" y="8" width="7" height="5" rx="2" fill="#46a6ff"/><rect x="29" y="13" width="9" height="14" rx="2" fill="#e8e4da"/></svg>`,
- rail:`<svg viewBox="0 0 40 30"><rect x="9" y="2" width="22" height="22" rx="5" fill="#d8dee8"/><rect x="9" y="2" width="22" height="22" rx="5" fill="url(#rg)"/><rect x="12" y="5" width="16" height="9" rx="2" fill="#2c4a6e"/><circle cx="14" cy="19" r="2" fill="#ffe680"/><circle cx="26" cy="19" r="2" fill="#ffe680"/><path d="M12,24 L7,29 M28,24 L33,29" stroke="#9aa4b4" stroke-width="2.2"/><defs><linearGradient id="rg" x1="0" x2="1"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs></svg>`,
- road:`<svg viewBox="0 0 40 30"><rect x="6" y="5" width="28" height="18" rx="4" fill="#2f5fd0"/><rect x="8" y="7" width="24" height="14" rx="3" fill="none" stroke="#fff" stroke-width="1.5"/><text x="20" y="19" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Outfit,sans-serif">A3</text></svg>`,
- water:`<svg viewBox="0 0 40 30"><path d="M20,2 C26,11 30,15 30,20 A10,9 0 0 1 10,20 C10,15 14,11 20,2Z" fill="#46c2ff"/><path d="M15,19 A5,5 0 0 0 19,25" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></svg>`,
+ gojail:`<svg viewBox="0 0 40 30"><path d="M4,20 L18,20 L18,25 L27,16 L18,7 L18,12 L4,12Z" fill="#c2a06b"/><rect x="30" y="8" width="7" height="5" rx="2" fill="#4d7fae"/><rect x="29" y="13" width="9" height="14" rx="2" fill="#e8e4da"/></svg>`,
+ rail:`<svg viewBox="0 0 40 30"><rect x="9" y="2" width="22" height="22" rx="5" fill="#d8dee8"/><rect x="9" y="2" width="22" height="22" rx="5" fill="url(#rg)"/><rect x="12" y="5" width="16" height="9" rx="2" fill="#2c4a6e"/><circle cx="14" cy="19" r="2" fill="#f0d9a8"/><circle cx="26" cy="19" r="2" fill="#f0d9a8"/><path d="M12,24 L7,29 M28,24 L33,29" stroke="#9aa4b4" stroke-width="2.2"/><defs><linearGradient id="rg" x1="0" x2="1"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs></svg>`,
+ road:`<svg viewBox="0 0 40 30"><rect x="6" y="5" width="28" height="18" rx="4" fill="#355f94"/><rect x="8" y="7" width="24" height="14" rx="3" fill="none" stroke="#fff" stroke-width="1.5"/><text x="20" y="19" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Outfit,sans-serif">A3</text></svg>`,
+ water:`<svg viewBox="0 0 40 30"><path d="M20,2 C26,11 30,15 30,20 A10,9 0 0 1 10,20 C10,15 14,11 20,2Z" fill="#6a9fb8"/><path d="M15,19 A5,5 0 0 0 19,25" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></svg>`,
  fiber:`<svg viewBox="0 0 40 30"><path d="M14,9 q-2,-3 0,-6 M20,9 q-2,-3 0,-6 M26,9 q-2,-3 0,-6" stroke="#9aa3ad" stroke-width="1.6" fill="none" stroke-linecap="round"/><polygon points="6,18 20,10 34,18" fill="#7a4a30"/><rect x="8" y="18" width="24" height="11" fill="#c9935f"/><path d="M8,21 h24 M8,24 h24 M8,27 h24" stroke="#a8743f" stroke-width=".8"/><rect x="17" y="21" width="6" height="8" fill="#5a3a24"/></svg>`,
- tick:`<svg viewBox="0 0 40 30"><circle cx="20" cy="15" r="12" fill="#ffb84a"/><rect x="18" y="7" width="4" height="10" rx="2" fill="#10151f"/><circle cx="20" cy="21.5" r="2.2" fill="#10151f"/></svg>`,
- nach:`<svg viewBox="0 0 40 30"><polygon points="8,14 20,4 32,14 32,27 8,27" fill="#f6f1e6"/><polygon points="5,15 20,2 35,15 32,16 20,6 8,16" fill="#e0577e"/><path d="M20,24 C13,19 15,13 20,17 C25,13 27,19 20,24Z" fill="#e0577e"/></svg>`,
+ tick:`<svg viewBox="0 0 40 30"><circle cx="20" cy="15" r="12" fill="#d8a748"/><rect x="18" y="7" width="4" height="10" rx="2" fill="#2b3b35"/><circle cx="20" cy="21.5" r="2.2" fill="#2b3b35"/></svg>`,
+ nach:`<svg viewBox="0 0 40 30"><polygon points="8,14 20,4 32,14 32,27 8,27" fill="#f6f1e6"/><polygon points="5,15 20,2 35,15 32,16 20,6 8,16" fill="#b5603f"/><path d="M20,24 C13,19 15,13 20,17 C25,13 27,19 20,24Z" fill="#b5603f"/></svg>`,
  casino:`<svg viewBox="0 0 40 30"><rect x="5" y="9" width="15" height="15" rx="3" transform="rotate(-12 12 16)" fill="#fbf3e4" stroke="#7a3f26" stroke-width="1.2"/><circle cx="9" cy="13" r="1.5" fill="#7a3f26"/><circle cx="15" cy="19" r="1.5" fill="#7a3f26"/><circle cx="12" cy="16" r="1.5" fill="#7a3f26"/><ellipse cx="28" cy="24" rx="8" ry="3" fill="#8a2f2f"/><rect x="20" y="18" width="16" height="6" fill="#b54545"/><ellipse cx="28" cy="18" rx="8" ry="3" fill="#d46a6a" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/></svg>`,
- tax:`<svg viewBox="0 0 40 30"><ellipse cx="20" cy="22" rx="11" ry="4" fill="#b8902a"/><rect x="9" y="14" width="22" height="8" fill="#d9ad3a"/><ellipse cx="20" cy="14" rx="11" ry="4" fill="#f2cf5b"/><text x="20" y="17" text-anchor="middle" font-size="7" font-weight="800" fill="#7a5a10" font-family="Outfit,sans-serif">€</text></svg>`,
+ tax:`<svg viewBox="0 0 40 30"><ellipse cx="20" cy="22" rx="11" ry="4" fill="#a07d35"/><rect x="9" y="14" width="22" height="8" fill="#c79f4c"/><ellipse cx="20" cy="14" rx="11" ry="4" fill="#e3c274"/><text x="20" y="17" text-anchor="middle" font-size="7" font-weight="800" fill="#7a5a10" font-family="Outfit,sans-serif">€</text></svg>`,
 };
 const FACES={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die=(v,cls)=>`<div class="die ${cls||''}">${[...Array(9)].map((_,i)=>`<i class="${v&&FACES[v].includes(i)?'x':''}"></i>`).join('')}</div>`;
@@ -410,7 +550,7 @@ let dashP=null,S=null,busy=false,G={},T=null,pop=null,screen=null,VP=null,setup=
 try{const ss=JSON.parse(localStorage.getItem('rp-setup'));if(ss&&ss.names)setup={...setup,...ss,bots:ss.bots||setup.bots}}catch(e){}
 const pref={sound:true,dice:false,lock:5,theme:'light'};try{Object.assign(pref,JSON.parse(localStorage.getItem('rp-pref'))||{})}catch(e){}
 const savePref=()=>{try{localStorage.setItem('rp-pref',JSON.stringify(pref))}catch(e){}};
-const applyTheme=()=>{document.documentElement.classList.toggle('dark',pref.theme==='dark');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=pref.theme==='dark'?'#10151f':'#e7ebe6'};applyTheme();
+const applyTheme=()=>{document.documentElement.classList.toggle('dark',pref.theme==='dark');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=pref.theme==='dark'?'#0e1513':'#dde2da'};applyTheme();
 let lockUntil=0,lockTimer=null,pendClaim=null,prevCash=null,prevPot=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=()=>1+Math.floor(Math.random()*6);
@@ -759,13 +899,13 @@ function cellHTML(i){const f=F[i],R=rect(i),o=S?S.own[i]:undefined,iw=R.c?G.d:(R
  }else{const ic=f.t==='rail'?(i===35?ICON.road:ICON.rail):f.t==='util'?(i===34?ICON.water:ICON.fiber):F[i].casino?ICON.casino:ICON[f.t];
   inner=`<div class="ic">${ic}</div><div class="nm">${f.name}</div>${f.sub?`<div class="sb">${esc(f.sub)}</div>`:''}${f.price?`<div class="pr">${f.price} €</div>`:f.amt?`<div class="pr">${f.amt} €</div>`:''}`}
  if(o!==undefined)inner+=`<div class="own" style="--oc:${PC[o]}"></div>`;
- return `<button class="cell${R.c?' corner':''}${f.t==='park'?' park':''}${S&&S.mort[i]?' mort':''}" data-f="${i}" style="left:${R.x}px;top:${R.y}px;width:${R.w}px;height:${R.h}px" aria-label="${esc(plain(f.name))}"><div class="in" style="width:${iw}px;height:${ih}px;transform:translate(-50%,-50%) rotate(${R.r}deg)">${inner}</div></button>`;
+ return `<button class="cell${R.c?' corner':''}${f.t==='park'?' park':''}${f.t==='rail'||f.t==='util'?' stn':''}${S&&S.mort[i]?' mort':''}" data-f="${i}" style="left:${R.x}px;top:${R.y}px;width:${R.w}px;height:${R.h}px" aria-label="${esc(plain(f.name))}"><div class="in" style="width:${iw}px;height:${ih}px;transform:translate(-50%,-50%) rotate(${R.r}deg)">${inner}</div></button>`;
 }
-function tokPos(p,i){const R=rect(i),cx=R.x+R.w/2,cy=R.y+R.h/2,tw=G.u*.78,th=tw/2;
+function tokPos(p,i){const R=rect(i),cx=R.x+R.w/2,cy=R.y+R.h/2,tw=G.u*.72,th=tw/2;
  const n=S.n,k=p;const off=[[-.2,-.17],[.2,.17],[.2,-.17],[-.2,.17]][k];const sc=R.c?1.2:1;
  const rot=R.r;const rad=rot*Math.PI/180;
- let ox=off[0]*G.u*sc,oy=off[1]*G.u*sc+(R.c?0:G.u*.3);
- let scl=1;
+ const solo=!R.c&&!VP.some((v,q)=>q!==p&&!S.out[q]&&v===i);const voll=!R.c&&VP.filter((v,q)=>!S.out[q]&&v===i).length>2;let ox=solo?0:off[0]*G.u*1.12,oy=solo?G.u*.42:off[1]*G.u*.8+G.u*.4;
+ let scl=voll?.62:1;
  if(R.c){const D=G.d,cell=[[-.25,.27],[.25,.27],[-.25,.41],[.25,.41]][k];ox=cell[0]*D;oy=cell[1]*D;scl=.52;
   if(i===10&&S.jail[p]){ox=cell[0]*D*.7-D*.22;oy=cell[1]*D-D*.62;scl=.5}}
  const rx=ox*Math.cos(rad)-oy*Math.sin(rad),ry=ox*Math.sin(rad)+oy*Math.cos(rad);
@@ -775,11 +915,12 @@ function placeTokens(){if(!S)return;for(let p=0;p<S.n;p++){const t=$('tok'+p);if
 /* ---------- Darstellung ---------- */
 function seatXY(s){const{cw,ch,h,gap}=G;return{b:[cw/2,ch-h/2-gap],t:[cw/2,h/2+gap],l:[h/2+gap,ch/2],r:[cw-h/2-gap,ch/2]}[s]}
 function cardLen(s){const{cw,ch,h,gap}=G;return (s==='b'||s==='t'?cw:ch)-2*h-2*gap}
+const KURZ={1:'Orff-Str.',3:'Hasbach',6:'Rambrück.',5:'Bhf. Rösr.',11:'Sülzt.-Pl.',14:'Steph.hd.',15:'Halt Hoffn.',16:'Kammerbr.',18:'Eulenbr.',19:'Scharrenb.',24:'Königsf.',25:'Stümpen',27:'Hoffn.thal',28:'Parksauna',32:'Kleineich.',34:'Wasserw.',35:'A3'};
 function chips(p){const ids=Object.keys(S.own).map(Number).filter(i=>S.own[i]===p).sort((x,y)=>x-y);
  if(!ids.length)return '<div class="deeds"><em>Noch keine Straßen</em></div>';
- const perRow=Math.max(1,Math.floor((cardLen(S.seat[p])-G.u*.3)/(G.u*.68))),big=ids.length<=perRow*2;
+ const perRow=Math.max(1,Math.floor((cardLen(S.seat[p])-G.u*.3)/(cardLen(S.seat[p])<G.u*7.5?G.u*.67:G.u*.85))),big=ids.length<=perRow*(cardLen(S.seat[p])<G.u*7.5?1:2);
  if(!big)return `<div class="deeds tiny">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8';return `<span class="tq${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}">${h?(h===5?'M':h):''}</span>`}).join('')}</div>`;
- return `<div class="deeds">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8',nm=plain(f.name).replace(/^(Halt |Bahnhof |Schloss |Burghaus |Haus |Rösrath-)/,'');return `<span class="mc${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}"><i></i>${esc(nm.slice(0,7))}${h?`<b>${h===5?'MFH':'⌂'.repeat(h)}</b>`:''}</span>`}).join('')}</div>`}
+ return `<div class="deeds">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8',nm=KURZ[i]||plain(f.name).replace(/^(Halt |Bahnhof |Schloss |Haus |Rösrath-)/,'');return `<span class="mc${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}"><i></i>${esc(nm)}${h?`<b>${h===5?'MFH':'<u></u>'.repeat(h)}</b>`:''}</span>`}).join('')}</div>`}
 function chipsOld(p){return `<div class="chips">${[1,2,3,4,5,6,7,8].map(g=>`<span>${grp(g).map(i=>`<i style="${S.own[i]===p?'background:'+GC[g]:''}"></i>`).join('')}</span>`).join('')}<span>${RAILS.map(i=>`<i style="${S.own[i]===p?'background:#d8dee8':''}"></i>`).join('')}</span></div>`}
 function pcard(p){const[x,y]=seatXY(S.seat[p]),on=p===active()&&S.phase!=='over';
  const tags=[];if(S.jail[p])tags.push('<b>in der Wache</b>');if(S.free[p])tags.push(`Freifahrtschein ×${S.free[p]}`);if(S.out[p])tags.push('<b>pleite</b>');
@@ -867,7 +1008,7 @@ function showDash(p){const{w,liq}=worth(p),n=Object.values(S.own).filter(o=>o===
  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p))}
 function showStart(){screen='start';const s=setup,saved=load();
  const used=s.cars.slice(0,s.n);
- showOv(`<div style="display:flex;justify-content:center;margin-bottom:6px"><div style="background:#b5603f;border:4px solid #fbf3e4;outline:3px solid #b5603f;border-radius:14px;padding:6px;box-shadow:0 8px 18px #0003"><div style="border:3px solid #fbf3e4;border-radius:9px;padding:10px 30px 8px;text-align:center"><h2 style="margin:0;font-size:44px;line-height:1;color:#fbf3e4;font-weight:800">Rösropoly</h2><div style="color:#fbf3e4;font-weight:800;letter-spacing:.08em;font-size:15px;margin-top:4px">Rösrath Edition</div></div></div></div><p>Kauft Rösrath Stück für Stück – von der Carl-Orff-Straße bis Menzlingen. Wer zuletzt nicht pleite ist, gewinnt.</p>
+ showOv(`<div style="display:flex;justify-content:center;margin-bottom:6px"><div class="st-logo" style="background:#b5603f;border:4px solid #fbf3e4;outline:3px solid #b5603f;border-radius:14px;padding:6px;box-shadow:0 8px 18px #0003"><div style="border:3px solid #fbf3e4;border-radius:9px;padding:10px 30px 8px;text-align:center"><h2 style="margin:0;font-size:44px;line-height:1;color:#fbf3e4;font-weight:800">Rösropoly</h2><div style="color:#fbf3e4;font-weight:800;letter-spacing:.08em;font-size:15px;margin-top:4px">Rösrath Edition</div></div></div></div><p>Kauft Rösrath Stück für Stück – von der Carl-Orff-Straße bis Menzlingen. Wer zuletzt nicht pleite ist, gewinnt.</p>
  <p id="gcount" class="gcount"></p>
  ${saved&&saved.phase!=='over'?`<div class="row" style="margin-top:12px"><button class="b w" data-a="resume" style="--c:#fff">Gespeichertes Spiel fortsetzen</button></div>`:''}
  <h3>Wie viele spielen mit?</h3><div class="row seg">${[2,3,4].map(n=>`<button class="${s.n===n?'on':''}" data-a="n" data-n="${n}">${n}</button>`).join('')}</div>
@@ -875,7 +1016,7 @@ function showStart(){screen='start';const s=setup,saved=load();
   <label class="nl">Name<input data-name="${i}" maxlength="14" placeholder="${s.bots[i]?'Computer '+(i+1):'Spieler '+(i+1)}" value="${esc(s.names[i])}" autocomplete="off"></label>
   <div class="cols">${COLS.map(([c,l])=>`<button class="${s.cols[i]===c?'on':''}" style="background:${c}" data-a="col" data-p="${i}" data-c="${c}" aria-label="${l}" ${s.cols.slice(0,s.n).includes(c)&&s.cols[i]!==c?'disabled':''}></button>`).join('')}</div><div class="cars">${CARS.map(([k,l])=>`<button class="${s.cars[i]===k?'on':''}" data-a="car" data-p="${i}" data-c="${k}" ${used.includes(k)&&s.cars[i]!==k?'disabled':''}>${car(k,s.cols[i])}${l}</button>`).join('')}</div></div>`).join('')}
  <label class="chk"><input type="checkbox" data-a="flat" ${s.flat?'checked':''}> iPad liegt flach zwischen uns (Anzeige dreht sich zum Spieler)</label>
- <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="b s" data-a="help">Kurzregeln</button><button class="b w" data-a="start" style="--c:#fff">Los geht’s</button></div>`,0)}
+ <div class="row foot" style="justify-content:flex-end"><button class="b s" data-a="help">Kurzregeln</button><button class="b w" data-a="start" style="--c:#fff">Los geht’s</button></div>`,0)}
 function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12px"><button class="b r" data-a="new">Spiel neu starten</button><button class="b w" data-a="close" style="--c:#fff">Weiterspielen</button>${S?'<button class="b s" data-a="undo">Letzten Schritt rückgängig</button>':''}<button class="b s" data-a="help">Kurzregeln</button><button class="b s" data-a="toggleflat">${S.flat?'Drehen aus':'Drehen an'}</button><button class="b s" data-a="snd">${pref.sound?'Ton aus':'Ton an'}</button><button class="b s" data-a="dicesnd">${pref.dice?'Würfelgeräusch aus':'Würfelgeräusch an'}</button></div>
  <h3>Darstellung</h3><div class="row seg"><button class="${pref.theme!=='dark'?'on':''}" data-a="theme" data-v="light" style="padding:0 14px">Hell</button><button class="${pref.theme==='dark'?'on':''}" data-a="theme" data-v="dark" style="padding:0 14px">Dunkel</button></div>
  <h3>Bedenkzeit vor jedem Wurf</h3><div class="row seg">${[0,3,5,8].map(v=>`<button class="${pref.lock===v?'on':''}" data-a="lock" data-v="${v}" style="padding:0 14px">${v?v+' s':'aus'}</button>`).join('')}</div>`,S?rot(active()):0)}
@@ -904,9 +1045,9 @@ function showProp(i){const f=F[i],o=S.own[i],p=o===undefined?-1:o;
  const own=p>=0&&canManage(p);let b='';
  if(own){
   if(f.t==='st'){const g=grp(f.g),n=g.length,h=hsOf(i);
-   b+=`<button class="b" style="--c:#3f9a5c" data-a="build" data-i="${i}" ${canBuild(i,p)?'':'disabled'}>${h>=5?'Voll bebaut':(h===4?'Mehrfamilienhaus':'Fertighaus')+' bauen (−'+HC[f.g]+' €)'}</button>`;
+   b+=`<button class="b" style="--c:#3f7a58" data-a="build" data-i="${i}" ${canBuild(i,p)?'':'disabled'}>${h>=5?'Voll bebaut':(h===4?'Mehrfamilienhaus':'Fertighaus')+' bauen (−'+HC[f.g]+' €)'}</button>`;
    b+=`<button class="b s" data-a="sell" data-i="${i}" ${canSell(i,p)?'':'disabled'}>${h===5?'Mehrfamilienhaus zurückbauen → 4 Fertighäuser':'Fertighaus verkaufen'} (+${HC[f.g]/2} €)</button>`;
-   if(hasSet(p,f.g)){const lvl=Math.min(...g.map(hsOf)),ev=g.every(j=>hsOf(j)===lvl);b+=`<button class="b" style="--c:#2f7a4a" data-a="gbuild" data-i="${i}" ${canGrpBuild(i,p)?'':'disabled'}>${ev?`Ganze Gruppe ${lvl>=4?'→ Mehrfamilienhäuser':'bebauen'}`:'Gruppe ausgleichen'} (−${fmt(grpBuildCost(f.g))})</button><button class="b s" data-a="gsell" data-i="${i}" ${canGrpSell(i,p)?'':'disabled'}>Ganze Gruppe: je ein Gebäude verkaufen (+${fmt(HC[f.g]/2*n)})</button>`}}
+   if(hasSet(p,f.g)){const lvl=Math.min(...g.map(hsOf)),ev=g.every(j=>hsOf(j)===lvl);b+=`<button class="b" style="--c:#2f6147" data-a="gbuild" data-i="${i}" ${canGrpBuild(i,p)?'':'disabled'}>${ev?`Ganze Gruppe ${lvl>=4?'→ Mehrfamilienhäuser':'bebauen'}`:'Gruppe ausgleichen'} (−${fmt(grpBuildCost(f.g))})</button><button class="b s" data-a="gsell" data-i="${i}" ${canGrpSell(i,p)?'':'disabled'}>Ganze Gruppe: je ein Gebäude verkaufen (+${fmt(HC[f.g]/2*n)})</button>`}}
   b+=`<button class="b s" data-a="giveback" data-i="${i}" ${canManage(p)&&S.phase!=='debt'?'':'disabled'}>An die Stadt zurückgeben</button>`;
   b+=S.mort[i]?`<button class="b s" data-a="unmort" data-i="${i}" ${canUnmort(i,p)?'':'disabled'}>Auslösen (−${unm(f.price)} €)</button>`:`<button class="b s" data-a="mort" data-i="${i}" ${canMort(i,p)?'':'disabled'}>Beleihen (+${f.price/2} €)</button>`;
  }
@@ -917,7 +1058,7 @@ function showProp(i){const f=F[i],o=S.own[i],p=o===undefined?-1:o;
   if(h>0&&h<mx)hint+=`<p style="font-size:14px">Gleichmäßig zurückbauen: erst auf ${g.filter(j=>hsOf(j)===mx).map(j=>esc(plain(F[j].name))).join(', ')} verkaufen.</p>`;
   if(h<5&&h>mn)hint+=`<p style="font-size:14px">Gleichmäßig bauen: erst auf ${g.filter(j=>hsOf(j)===mn).map(j=>esc(plain(F[j].name))).join(', ')} bauen.</p>`}
  if(p>=0&&!own&&S.phase!=='over'&&!S.out[p])hint+='<p style="font-size:14px">Bauen und Beleihen geht, sobald gerade niemand würfelt, fährt oder versteigert.</p>';
- showOv(`${propCard(i)}${hint}<div class="row" style="margin-top:14px;justify-content:center">${b}<button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p>=0?p:active()))}
+ showOv(`${propCard(i)}${hint}<div class="acts">${b}<button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p>=0?p:active()))}
 function tval(sel){return sel.reduce((a,i)=>a+(S.mort[i]?F[i].price/2:F[i].price)+hsOf(i)*(F[i].g?HC[F[i].g]:0),0)}
 function showTrade(){const{a,b,ga,gb,ma,mb,step}=T,others=alive().filter(q=>q!==a);const ow=owed(a,b);if(!ow)T.waive=false;const wv=T.waive&&ow;
  const list=(p,sel,side)=>{const ids=F.map((f,i)=>S.own[i]===p?i:-1).filter(i=>i>=0);if(!ids.length)return '<p style="font-size:14px;color:var(--mute)">keine Grundstücke</p>';
@@ -928,7 +1069,7 @@ function showTrade(){const{a,b,ga,gb,ma,mb,step}=T,others=alive().filter(q=>q!==
  const summary=b==null?'':`<div class="tsum"><div style="--c:${PC[a]}"><small>${nm(a)} gibt</small><b>${sum(ga,ma,a)}</b><span>Wert ${fmt(va)}</span></div><div class="tx">⇄</div><div style="--c:${PC[b]}"><small>${nm(b)} gibt</small><b>${sum(gb,mb,b)}</b><span>Wert ${fmt(vb)}</span></div></div>`;
  if(step==='rejected'){const c=T.counter;
   showOv(`<h2 style="color:#a8461f">Angebot nicht angenommen</h2><p>${nm(b)} lehnt dein Angebot ab.</p>${summary}${c?`<div class="twaive on" style="cursor:default"><span class="ck">?</span><span><b>Gegenvorschlag von ${nm(b)}</b><small>Ich mache es, wenn du ${c.why} gibst.</small></span></div>`:'<p>Ein passendes Gegenangebot gibt es gerade nicht – biete mehr oder etwas anderes an.</p>'}
-  <div class="row" style="margin-top:14px;justify-content:center"><button class="b s" data-a="tcancel">Abbrechen</button><button class="b s" data-a="tback">Angebot ändern</button>${c?`<button class="b big" style="--c:#3f9a5c" data-a="tcounter">Gegenvorschlag annehmen</button>`:''}</div>`,rot(a));return}
+  <div class="row" style="margin-top:14px;justify-content:center"><button class="b s" data-a="tcancel">Abbrechen</button><button class="b s" data-a="tback">Angebot ändern</button>${c?`<button class="b big" style="--c:#3f7a58" data-a="tcounter">Gegenvorschlag annehmen</button>`:''}</div>`,rot(a));return}
  if(step==='edit'){
   showOv(`<h2>Handeln</h2>${others.length>1?`<p>Mit wem handelst du?</p><div class="row seg">${others.map(q=>`<button class="${b===q?'on':''}" data-a="tpartner" data-q="${q}" style="padding:0 14px">${nm(q)}</button>`).join('')}</div>`:''}
   ${b==null?'':`<div class="tl" style="margin-top:12px"><div class="col" style="border-top:5px solid ${PC[a]}"><h4 style="color:${PC[a]}">Du gibst (${nm(a)})</h4>${list(a,ga,'a')}<h4 style="margin-top:10px">Geld</h4>${money('a',ma)}</div><div class="col" style="border-top:5px solid ${PC[b]}"><h4 style="color:${PC[b]}">Du bekommst (von ${nm(b)})</h4>${list(b,gb,'b')}<h4 style="margin-top:10px">Geld</h4>${money('b',mb)}</div></div>${ow?`<button class="twaive ${T.waive?'on':''}" data-a="twaive"><span class="ck">${T.waive?'✓':''}</span><span><b>Miete erlassen</b><small>${nm(ow.to)} verzichtet auf ${fmt(ow.amt)} offene Miete von ${nm(ow.from)}</small></span></button>`:''}${summary}`}
@@ -937,7 +1078,7 @@ function showTrade(){const{a,b,ga,gb,ma,mb,step}=T,others=alive().filter(q=>q!==
   const ok=S.cash[a]>=ma&&S.cash[b]>=mb;
   const fees=[...ga.filter(i=>S.mort[i]).map(i=>`${nm(b)} zahlt ${fmt(fee10(i))} Zinsen für ${esc(plain(F[i].name))}`),...gb.filter(i=>S.mort[i]).map(i=>`${nm(a)} zahlt ${fmt(fee10(i))} Zinsen für ${esc(plain(F[i].name))}`)];
   showOv(`<h2 style="color:${PC[b]}">${nm(b)}, ein Angebot von ${nm(a)}!</h2>${summary}${wv?`<p class="twnote">Mit diesem Handel ist die offene Miete von ${fmt(ow.amt)} erlassen.</p>`:''}${fees.length?`<p style="font-size:14px">${fees.join(' · ')}</p>`:''}${ok?'':'<p style="color:#a8461f">Einer von euch hat nicht genug Geld dafür.</p>'}
-  <div class="row" style="margin-top:14px;justify-content:center"><button class="b big r" data-a="tno">Ablehnen</button><button class="b big" style="--c:#3f9a5c" data-a="tyes" ${ok?'':'disabled'}>Annehmen</button></div>`,rot(b));
+  <div class="row" style="margin-top:14px;justify-content:center"><button class="b big r" data-a="tno">Ablehnen</button><button class="b big" style="--c:#3f7a58" data-a="tyes" ${ok?'':'disabled'}>Annehmen</button></div>`,rot(b));
  }
 }
 
