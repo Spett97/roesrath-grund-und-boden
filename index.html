@@ -389,6 +389,12 @@ html.dark .dc.mine{background:var(--inset);border-color:var(--solid);box-shadow:
 .dg.dim{opacity:1}.dg.dim>i{opacity:.55}.dc span{font-size:13.5px}
 .mc b{font-size:.95em}.corner .sb{font-size:max(10px,calc(var(--u)*.135))}.blogo span{font-size:max(9.5px,calc(var(--u)*.12))}
 #act.sm .dicerow{gap:calc(var(--u)*.2)}#act.sm .stk{width:calc(var(--u)*.86);height:calc(var(--u)*.62)}#act.sm .stk b{font-size:calc(var(--u)*.125)}#act.sm #dice{gap:calc(var(--u)*.18)}#act.sm .die{--s:calc(var(--u)*.74)}
+.hl{margin-top:12px;max-height:min(46vh,420px);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--inset);border-radius:12px;padding:6px}
+.hl button{display:flex;gap:12px;align-items:flex-start;width:100%;min-height:46px;padding:9px 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 16px/1.35 Barlow,system-ui,sans-serif;text-align:left}
+.hl button+button{margin-top:2px}.hl i{flex:none;min-width:28px;font:700 16px/1.35 var(--sc);color:var(--mute);text-align:right}
+.hl .weg{background:color-mix(in srgb,#a3423a 16%,var(--panel))}.hl .weg i{color:#a3423a}.hl .weg span{text-decoration:line-through;text-decoration-color:#a3423a99}
+html.dark .hl .weg i{color:#f0a58c}
+.bt{width:100%;margin-top:12px;border-collapse:collapse;font-size:17px;color:var(--ink)}.bt td{padding:9px 6px;border-top:1px solid var(--line)}.bt td:nth-child(2){font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bt td:nth-child(3){text-align:right;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -560,28 +566,39 @@ let lockUntil=0,lockTimer=null,pendClaim=null,prevCash=null,prevPot=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=()=>1+Math.floor(Math.random()*6);
 function save(){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-bak',old);const js=JSON.stringify(S);localStorage.setItem(KEY,js);
- if(!['rolling','moving'].includes(S.phase)){let h=[];try{h=JSON.parse(localStorage.getItem(KEY+'-hist'))||[]}catch(e){}if(h[h.length-1]!==js){h.push(js);if(h.length>25)h=h.slice(-25);localStorage.setItem(KEY+'-hist',JSON.stringify(h))}}}catch(e){}}
-function undoStep(){let h=[];try{h=JSON.parse(localStorage.getItem(KEY+'-hist'))||[]}catch(e){}const cur=localStorage.getItem(KEY);while(h.length&&h[h.length-1]===cur)h.pop();
- while(h.length){const js=h.pop();try{const st=migrate(JSON.parse(js));if(!st)continue;localStorage.setItem(KEY+'-hist',JSON.stringify(h.concat([js])));localStorage.setItem(KEY,js);
-  S=st;VP=S.pos.slice();busy=false;T=null;pop=null;screen=null;pendClaim=null;lockUntil=0;prevCash=null;if(['rolling','moving'].includes(S.phase))S.phase=S.resume||'roll';render();log('Ein Schritt wurde rückgängig gemacht.');save();render();return true}catch(e){}}
- return false}
+ if(stableP(S))pushHist()}catch(e){}}
+/* ---------- Verlauf & Zurückgehen ---------- */
+const HMAX=160;let HIST=null,FWD=null,stepLog=[],epoch=0;
+const stableP=x=>!['rolling','moving'].includes(x.phase);
+function hist(){if(!HIST){try{HIST=JSON.parse(localStorage.getItem(KEY+'-hist'))||[]}catch(e){HIST=[]}}return HIST}
+function putHist(){for(let k=0;k<5;k++){try{localStorage.setItem(KEY+'-hist',JSON.stringify(HIST));return}catch(e){HIST=HIST.slice(Math.ceil(HIST.length/2))}}}
+function pushHist(){const h=hist();if(stepLog.length){S.sl=stepLog.slice(-5);S.sn=(S.sn||0)+1;stepLog=[];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ const js=JSON.stringify(S);if(h[h.length-1]===js)return;h.push(js);if(h.length>HMAX)HIST=h.slice(-HMAX);FWD=null;putHist()}
+/* Zustände mit derselben Meldung sind ein Schritt; g[0] ist der aktuelle Stand */
+function steps(){const h=hist(),g=[];let prev=null;
+ h.forEach((js,k)=>{let o;try{o=JSON.parse(js)}catch(e){return}const id=o.sl?'n'+o.sn+o.sl.join('|'):'a'+(o.log||[]).join('|');
+  const last=g[g.length-1];if(last&&last.id===id){last.k=k;return}
+  let t=o.sl;if(!t){const old=prev?(prev.log||[]):[];t=[];for(const l of o.log||[]){if(l===old[0])break;t.unshift(l)}if(!t.length)t=[(o.log||[''])[0]]}
+  g.push({k,id,t});prev=o});
+ g.reverse();if(S&&!stableP(S))g.unshift({k:h.length,id:'x',t:['Laufender Wurf']});return g}
+function goBack(n){const h=hist(),g=steps();
+ for(let q=Math.min(n,g.length-1);q>=1&&q<g.length;q++){const k=g[q].k;try{const st=migrate(JSON.parse(h[k]));if(!st)continue;
+   const cut=h.slice(k+1);HIST=h.slice(0,k+1);putHist();FWD=cut;epoch++;setState(st,h[k]);return q}catch(e){HIST=h}}
+ return 0}
+function setState(st,js){S=st;VP=S.pos.slice();busy=false;T=null;pop=null;dashP=null;screen=null;pendClaim=null;armed=null;lockUntil=0;prevCash=null;stepLog=[];if(!stableP(S))S.phase=S.resume||'roll';const f=document.getElementById('fw');if(f)f.remove();localStorage.setItem(KEY,js);render()}
+function goForward(){if(!FWD||!FWD.length)return false;const h=hist().concat(FWD),js=h[h.length-1];const st=migrate(JSON.parse(js));HIST=h;FWD=null;putHist();epoch++;setState(st,js);return true}
+function undoStep(){return goBack(1)>0}
 window.undoStep=undoStep;
 function migrate(s){if(!s||!s.n||!Array.isArray(s.cash))return null;s.v=5;s.pot=s.pot||0;s.bot=s.bot||Array(s.n).fill(false);s.debts=s.debts||[];s.log=s.log||[];
  ['tick','nach'].forEach(d=>{const L=(d==='tick'?TICK:NACH).length;s.deck[d]=(s.deck[d]||[]).filter(k=>k<L);const have=new Set(s.deck[d].concat((s.fc||[]).filter(c=>c[1]===d).map(c=>c[2])));for(let k=0;k<L;k++)if(!have.has(k))s.deck[d].push(k)});
  s.own=s.own||{};s.hs=s.hs||{};s.mort=s.mort||{};s.out=s.out||Array(s.n).fill(false);
  Object.keys(s.own).forEach(i=>{const o=s.own[i];if(o==null||s.out[o]){delete s.own[i];delete s.hs[i];delete s.mort[i]}});
- if(!s.fix1){s.fix1=1;(s.log||[]).forEach(l=>{const m=/Zinsen \(10 %\) für das beliehene (.+)\.$/.exec(String(l));if(!m)return;F.forEach((f,i)=>{if(f.name&&esc(plain(f.name))===m[1]&&s.mort[i]){delete s.own[i];delete s.hs[i];delete s.mort[i]}})})}
  Object.keys(s.mort).forEach(i=>{if(s.own[i]==null)delete s.mort[i]});Object.keys(s.hs).forEach(i=>{if(s.own[i]==null)delete s.hs[i]});
  return s}
-function fixOld(s){try{if(s.fix2)return s;s.fix2=1;const outs=s.out.map((o,p)=>o?p:-1).filter(p=>p>=0);if(!outs.length)return s;
- let h=[];try{h=JSON.parse(localStorage.getItem(KEY+'-hist'))||[]}catch(e){}
- outs.forEach(x=>{for(let k=h.length-1;k>=0;k--){let o;try{o=JSON.parse(h[k])}catch(e){continue}if(!o||!o.out||o.out[x])continue;
-  Object.keys(o.own||{}).forEach(i=>{if(o.own[i]===x&&s.own[i]!=null&&s.own[i]!==x){delete s.own[i];delete s.hs[i];delete s.mort[i]}});break}});
- }catch(e){}return s}
-function load(){for(const k of [KEY,KEY+'-bak']){try{const s=migrate(JSON.parse(localStorage.getItem(k)));if(s)return fixOld(s)}catch(e){}}return null}
+function load(){for(const k of [KEY,KEY+'-bak']){try{const s=migrate(JSON.parse(localStorage.getItem(k)));if(s)return s}catch(e){}}return null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
-function newGame(){prevCash=null;
+function newGame(){prevCash=null;HIST=[];FWD=null;stepLog=[];
  const n=setup.n;
  try{localStorage.setItem('rp-setup',JSON.stringify(setup))}catch(e){}
  S={v:5,pot:0,bot:setup.bots.slice(0,n),n,flat:setup.flat,names:[...Array(n)].map((_,i)=>setup.names[i].trim()||(setup.bots[i]?'Computer '+(i+1):'Spieler '+(i+1))),cars:setup.cars.slice(0,n),cols:setup.cols.slice(0,n),seat:SEATS[n],
@@ -592,7 +609,7 @@ function newGame(){prevCash=null;
  VP=S.pos.slice();screen=null;save();render();
 }
 const nm=p=>esc(S.names[p]);
-function log(s){S.log.unshift(s);S.log=S.log.slice(0,3)}
+function log(s){stepLog.push(s);S.log.unshift(s);S.log=S.log.slice(0,3)}
 const grp=g=>F.map((f,i)=>f.g===g?i:-1).filter(i=>i>=0);
 const hasSet=(p,g)=>grp(g).every(i=>S.own[i]===p);
 const cnt=(p,t)=>F.reduce((a,f,i)=>a+(f.t===t&&S.own[i]===p?1:0),0);
@@ -649,9 +666,9 @@ function setLock(){if(!pref.lock){lockUntil=0;return}lockUntil=Date.now()+pref.l
 function canRoll(){if(busy||!S||locked())return false;const p=S.cur;return S.phase==='roll'||(S.phase==='end'&&S.again&&!S.jail[p]&&!S.out[p])}
 function doRoll(){if(!canRoll())return;
  pendClaim=null;if(S.rentDue){log(`Zu spät – die Miete für ${esc(plain(F[S.rentDue.i].name))} ist verfallen.`);lastExpire=S.rentDue;S.rentDue=null}
- S.dice=[rnd(),rnd()];S.phase='rolling';save();busy=true;render();snd('dice');
+ S.dice=[rnd(),rnd()];S.phase='rolling';save();busy=true;const ep=epoch;render();snd('dice');
  let n=0;const tick=()=>{const d=$('dice');if(d)d.innerHTML=die(rnd(),'')+die(rnd(),'');
-  if(++n<7)setTimeout(tick,75);else{busy=false;afterRoll()}};
+  if(ep!==epoch)return;if(++n<7)setTimeout(tick,75);else{busy=false;afterRoll()}};
  setTimeout(tick,75);
 }
 function afterRoll(){const p=S.cur,[a,b]=S.dice,sum=a+b,dbl=a===b;
@@ -671,9 +688,9 @@ function move(p,steps,dblRent){
  animate(p,from,steps,()=>land(p,dblRent),bonus?()=>payLos(p):null);
 }
 function payLos(p){if(!S.mv||!S.mv.bonus)return;const b=S.mv.bonus;S.mv.bonus=0;S.cash[p]+=b;log(b===400?`${nm(p)} landet genau auf Los: doppelt, +400 €!`:`${nm(p)} fährt über Los: +200 €.`);save();render()}
-function animate(p,from,steps,done,atLos){busy=true;render();
+function animate(p,from,steps,done,atLos){busy=true;const ep=epoch;render();
  const dir=steps<0?-1:1;let k=0;const n=Math.abs(steps);
- const step=()=>{if(k>=n){busy=false;VP[p]=S.pos[p];done();return}
+ const step=()=>{if(ep!==epoch)return;if(k>=n){busy=false;VP[p]=S.pos[p];done();return}
   k++;VP[p]=((from+dir*k)%40+40)%40;if(atLos&&VP[p]===0){payLos(p);atLos=null}placeTokens();setTimeout(step,170)};
  setTimeout(step,120);
 }
@@ -986,7 +1003,9 @@ function overlay(){
  if(screen==='start')return showStart();
  if(screen==='menu')return showMenu();
  if(screen==='help')return showHelp();
- if(screen==='confirmbank')return showOv(`<h2>Wirklich aufgeben?</h2><p>${nm(S.debts[0]?S.debts[0].p:S.cur)} scheidet aus. Alle Grundstücke werden wieder frei. Das kann nicht rückgängig gemacht werden.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="close">Abbrechen</button><button class="b r" data-a="bankyes">Ja, pleite</button></div>`,rot(active()));
+ if(screen==='back')return showBack();
+ if(screen==='backdone')return showBackDone();
+ if(screen==='confirmbank')return showOv(`<h2>Wirklich aufgeben?</h2><p>${nm(S.debts[0]?S.debts[0].p:S.cur)} scheidet aus. Alle Grundstücke werden wieder frei. Rückgängig geht das nur über Menü → Zurückgehen.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="close">Abbrechen</button><button class="b r" data-a="bankyes">Ja, pleite</button></div>`,rot(active()));
  if(screen==='confirmnew')return showOv(`<h2>Spiel neu starten?</h2><p>Die laufende Partie wird dabei gelöscht.</p><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" data-a="menu">Abbrechen</button><button class="b r" data-a="newyes">Ja, neu starten</button></div>`,S?rot(active()):0);
  if(T)return showTrade();
  if(pop!=null)return showProp(pop);
@@ -1022,9 +1041,24 @@ function showStart(){screen='start';const s=setup,saved=load();
   <div class="cols">${COLS.map(([c,l])=>`<button class="${s.cols[i]===c?'on':''}" style="background:${c}" data-a="col" data-p="${i}" data-c="${c}" aria-label="${l}" ${s.cols.slice(0,s.n).includes(c)&&s.cols[i]!==c?'disabled':''}></button>`).join('')}</div><div class="cars">${CARS.map(([k,l])=>`<button class="${s.cars[i]===k?'on':''}" data-a="car" data-p="${i}" data-c="${k}" ${used.includes(k)&&s.cars[i]!==k?'disabled':''}>${car(k,s.cols[i])}${l}</button>`).join('')}</div></div>`).join('')}
  <label class="chk"><input type="checkbox" data-a="flat" ${s.flat?'checked':''}> iPad liegt flach zwischen uns (Anzeige dreht sich zum Spieler)</label>
  <div class="row foot" style="justify-content:flex-end"><button class="b s" data-a="help">Kurzregeln</button><button class="b w" data-a="start" style="--c:#fff">Los geht’s</button></div>`,0)}
-function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12px"><button class="b r" data-a="new">Spiel neu starten</button><button class="b w" data-a="close" style="--c:#fff">Weiterspielen</button>${S?'<button class="b s" data-a="undo">Letzten Schritt rückgängig</button>':''}<button class="b s" data-a="help">Kurzregeln</button><button class="b s" data-a="toggleflat">${S.flat?'Drehen aus':'Drehen an'}</button><button class="b s" data-a="snd">${pref.sound?'Ton aus':'Ton an'}</button><button class="b s" data-a="dicesnd">${pref.dice?'Würfelgeräusch aus':'Würfelgeräusch an'}</button></div>
+function showMenu(){showOv(`<h2>Menü</h2><div class="row" style="margin-top:12px"><button class="b r" data-a="new">Spiel neu starten</button><button class="b w" data-a="close" style="--c:#fff">Weiterspielen</button>${S?'<button class="b s" data-a="undo">Zurückgehen (Schritte rückgängig)</button>':''}<button class="b s" data-a="help">Kurzregeln</button><button class="b s" data-a="toggleflat">${S.flat?'Drehen aus':'Drehen an'}</button><button class="b s" data-a="snd">${pref.sound?'Ton aus':'Ton an'}</button><button class="b s" data-a="dicesnd">${pref.dice?'Würfelgeräusch aus':'Würfelgeräusch an'}</button></div>
  <h3>Darstellung</h3><div class="row seg"><button class="${pref.theme!=='dark'?'on':''}" data-a="theme" data-v="light" style="padding:0 14px">Hell</button><button class="${pref.theme==='dark'?'on':''}" data-a="theme" data-v="dark" style="padding:0 14px">Dunkel</button></div>
  <h3>Bedenkzeit vor jedem Wurf</h3><div class="row seg">${[0,3,5,8].map(v=>`<button class="${pref.lock===v?'on':''}" data-a="lock" data-v="${v}" style="padding:0 14px">${v?v+' s':'aus'}</button>`).join('')}</div>`,S?rot(active()):0)}
+let backN=1;
+function showBack(){const g=steps(),max=g.length-1;backN=Math.max(1,Math.min(backN,max));
+ if(max<1)return showOv(`<h2>Zurückgehen</h2><p>Es gibt noch keinen Schritt, den man zurücknehmen kann.</p><div class="row foot" style="justify-content:flex-end"><button class="b w" data-a="close">Weiterspielen</button></div>`,rot(active()));
+ const sc=document.querySelector('.hl'),top=sc?sc.scrollTop:0;
+ const q=[1,2,3,5,10,20].filter(v=>v<=max);
+ showOv(`<h2>Zurückgehen</h2><p>Tippe auf das Ereignis, das zurückgenommen werden soll. Alles darüber wird mit zurückgenommen.</p>
+ <div class="row seg" style="margin-top:12px">${q.map(v=>`<button class="${backN===v?'on':''}" data-a="backn" data-n="${v}">${v} ${v>1?'Schritte':'Schritt'}</button>`).join('')}</div>
+ <div class="hl">${g.slice(0,max).map((e,x)=>`<button class="${x<backN?'weg':''}" data-a="backn" data-n="${x+1}"><i>${x+1}</i><span>${e.t.join('<br>')}</span></button>`).join('')}</div>
+ <div class="row foot" style="justify-content:flex-end"><button class="b s" data-a="close">Abbrechen</button><button class="b r" data-a="backgo">${backN} ${backN>1?'Schritte':'Schritt'} zurückgehen</button></div>`,rot(active()));
+ const n=document.querySelector('.hl');if(n)n.scrollTop=top}
+let backDone=0;
+function showBackDone(){const a=active(),was={roll:'würfelt als Nächstes',end:'hat gewürfelt und ist noch am Zug',buy:'entscheidet über einen Kauf',auction:'ist in einer Versteigerung',card:'hat eine Karte gezogen',debt:'muss eine Schuld bezahlen'}[S.phase]||'ist dran';
+ showOv(`<h2>${backDone} ${backDone>1?'Schritte':'Schritt'} zurückgegangen</h2><p>${nm(S.phase==='auction'?S.cur:a)} ${was}.</p>
+ <table class="bt">${S.names.map((n,p)=>`<tr><td>${nm(p)}</td><td>${S.out[p]?'ausgeschieden':fmt(S.cash[p])}</td><td>${S.out[p]?'':esc(plain(F[S.pos[p]].name))}</td></tr>`).join('')}</table>
+ <div class="row foot" style="justify-content:flex-end">${FWD&&FWD.length?'<button class="b s" data-a="fwd">Doch nicht, wiederherstellen</button>':''}<button class="b s" data-a="undo">Noch weiter zurück</button><button class="b w" data-a="close">Von hier weiterspielen</button></div>`,rot(a))}
 function showHelp(){showOv(`<h2>Kurzregeln</h2><ul class="help">
 <li><b>Würfeln &amp; fahren.</b> Über Los gibt es 200 €, genau auf Los das Doppelte: 400 €. Bei einem Pasch darfst du nochmal; beim dritten Pasch in Folge geht es in die Polizeiwache Untereschbach.</li>
 <li><b>Kaufen.</b> Landest du auf einem freien Grundstück, Bahnhof oder Versorger, darfst du es kaufen. Sonst wird es sofort versteigert – alle dürfen mitbieten.</li>
@@ -1106,16 +1140,19 @@ function clickH(e){
   case 'gbuild':case 'gsell':act(a,i);return;
   case 'flat':setup.flat=el.checked;return;
   case 'start':countGame();if(new Set(setup.cars.slice(0,setup.n)).size<setup.n||new Set(setup.cols.slice(0,setup.n)).size<setup.n){fixCars();return showStart()}screen=null;pop=null;T=null;return newGame();
-  case 'undo':pop=null;if(!undoStep())toast(active(),'Nichts zum Rückgängigmachen','#3c4450');return;
+  case 'undo':if(busy){toast(active(),'Kurz warten, das Auto fährt noch','#3c4450');return}pop=null;backN=1;screen='back';return overlay();
+  case 'backn':backN=+el.dataset.n;return overlay();
+  case 'backgo':{if(busy)return;const n=goBack(backN);if(!n)return overlay();backDone=n;screen='backdone';return overlay()}
+  case 'fwd':goForward();return;
   case 'waiverent':e.stopPropagation();if(armed!=='w'+el.dataset.p)return arm('w'+el.dataset.p);armed=null;if(S.rentDue&&S.rentDue.o===+el.dataset.p){const d=S.rentDue;S.rentDue=null;log(`${nm(d.o)} erlässt ${nm(d.p)} die Miete (${fmt(d.amt)}).`);save()}return render();
   case 'forgive':e.stopPropagation();if(armed!=='f'+el.dataset.p)return arm('f'+el.dataset.p);armed=null;if(S.phase==='debt'&&S.debts.length&&S.debts[0].to===+el.dataset.p){const d=S.debts.shift();log(`${nm(d.to)} erlässt ${nm(d.p)} die Schuld (${fmt(d.amt)}).`);if(!S.debts.length)return settle();save()}return render();
   case 'resume':S=load();VP=S.pos.slice();screen=null;render();return resumeIfNeeded();
   case 'help':screen='help';return overlay();
   case 'back':screen='start';return overlay();
   case 'menu':if(!S){screen='start';return overlay()}screen='menu';return overlay();
-  case 'close':screen=null;pop=null;if(dashP!=null&&pop==null){}dashP=null;return overlay();
+  case 'close':screen=null;pop=null;if(dashP!=null&&pop==null){}dashP=null;overlay();if(S)schedBot();return;
   case 'new':screen='confirmnew';return overlay();
-  case 'newyes':S=null;try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-bak')}catch(e){}screen='start';pop=null;T=null;return render();
+  case 'newyes':S=null;try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-bak');localStorage.removeItem(KEY+'-hist')}catch(e){}HIST=[];FWD=null;screen='start';pop=null;T=null;return render();
   case 'toggleflat':S.flat=!S.flat;screen=null;save();return render();
   case 'roll':return doRoll();
   case 'buy':return buy();
@@ -1155,7 +1192,7 @@ function recover(err){try{console.error('RECOVER '+(err&&err.stack||err))}catch(
  screen=S?null:'start';try{render();if(S)toast(active(),'Kleiner Fehler abgefangen – weiter geht’s','#3c4450')}catch(e){}}
 window.recover=recover;
 document.addEventListener('input',e=>{const n=e.target.dataset.name;if(n!=null)setup.names[+n]=e.target.value});
-$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&screen!=='start'&&screen!=='confirmnew'&&screen!=='confirmbank'&&!T){screen=S?null:'start';pop=null;dashP=null;overlay()}});
+$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&screen!=='start'&&screen!=='confirmnew'&&screen!=='confirmbank'&&!T){screen=S?null:'start';pop=null;dashP=null;overlay();if(S)schedBot()}});
 let rz,lastWH='';function typingNow(){return document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)}
 function relayout(){if(typingNow())return;clearTimeout(rz);rz=setTimeout(()=>{if(typingNow())return;const wh=innerWidth+'x'+innerHeight;if(busy){relayout();return}lastWH=wh;render()},80)}
 addEventListener('resize',relayout);addEventListener('orientationchange',()=>{relayout();setTimeout(relayout,400)});
