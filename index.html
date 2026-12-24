@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <title>Rösropoly</title>
-<meta name="claude:search" content="Rösropoly: Grundstücks-Brettspiel für 2–4 Spieler an einem flach liegenden iPad. Ortsteile von Rösrath kaufen, Fertighäuser und Mehrfamilienhäuser bauen, Miete kassieren, handeln, bis alle anderen pleite sind. Spielfiguren sind Autos.">
+<meta name="claude:search" content="Rösropoly: Grundstücks-Brettspiel für 2–6 Spieler an einem flach liegenden iPad. Ortsteile von Rösrath kaufen, Fertighäuser und Mehrfamilienhäuser bauen, Miete kassieren, handeln, bis alle anderen pleite sind. Spielfiguren sind Autos.">
 <style>
 :root{color-scheme:light;--bg:#e7ebe6;--panel:#ffffff;--line:#c9cfc8;--ink:#1f2630;--mute:#6b7480;--inset:#f1f3ef;--btn2:#e6e9e4;--die:#fbf7ef;--pip:#1b2230;--u:60px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -420,9 +420,13 @@ const SH='\u00AD';
 const GC=[null,'#8a8f96','#7fa3a0','#9b8bb0','#c29a6b','#b07070','#c2b075','#6f9a78','#4f6a9a'];
 const HC=[0,50,50,100,100,150,150,200,200];
 const COLS=[['#c07a5e','Terrakotta'],['#6f8fa8','Stahlblau'],['#8aa07c','Salbei'],['#b39a68','Sand'],['#977a99','Mauve'],['#7d8089','Graphit'],['#a36464','Weinrot'],['#5f8d89','Petrol']];
-let PC=['#c07a5e','#6f8fa8','#8aa07c','#b39a68'];
+let PC=['#c07a5e','#6f8fa8','#8aa07c','#b39a68','#977a99','#5f8d89'];
 const ANG={b:0,l:90,t:180,r:-90};
-const SEATS={2:['b','t'],3:['b','l','t'],4:['b','l','t','r']};
+const SEATS={2:['b','t'],3:['b','l','t'],4:['b','l','t','r'],5:['q0','q1','q2','q3','q4'],6:['q0','q1','q2','q3','q4','q5']};
+/* 5–6 Spieler: je zwei teilen sich eine lange iPad-Seite, reihum im Uhrzeigersinn; passt sich ans Drehen des iPads an */
+const RING={5:{q:['b+','b-','l','t-','t+'],h:['b','l+','l-','t','r']},6:{q:['b+','b-','l','t-','t+','r'],h:['b','l+','l-','t','r-','r+']}};
+const seatPos=(s,n,hoch)=>s[0]==='q'?RING[n][hoch?'h':'q'][+s[1]]:s;
+const sk=p=>seatPos(S.seat[p],S.n,G.ch>G.cw),side=p=>sk(p)[0];
 const st=(name,sub,g,price)=>({t:'st',name,sub,g,price});
 const F=[
  {t:'go',name:'Los',sub:'drüber +200 € genau drauf +400 €'},
@@ -557,8 +561,8 @@ const FACES={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die=(v,cls)=>`<div class="die ${cls||''}">${[...Array(9)].map((_,i)=>`<i class="${v&&FACES[v].includes(i)?'x':''}"></i>`).join('')}</div>`;
 
 /* ---------- Zustand ---------- */
-let dashP=null,S=null,busy=false,G={},T=null,pop=null,screen=null,VP=null,setup={n:2,names:['','','',''],cars:['limo','suv','sport','cabrio'],cols:['#c07a5e','#6f8fa8','#8aa07c','#b39a68'],bots:[false,false,false,false],flat:true};
-try{const ss=JSON.parse(localStorage.getItem('rp-setup'));if(ss&&ss.names)setup={...setup,...ss,bots:ss.bots||setup.bots}}catch(e){}
+let dashP=null,S=null,busy=false,G={},T=null,pop=null,screen=null,VP=null,setup={n:2,names:['','','','','',''],cars:['limo','suv','sport','cabrio','lux','super'],cols:['#c07a5e','#6f8fa8','#8aa07c','#b39a68','#977a99','#5f8d89'],bots:[false,false,false,false,false,false],flat:true};
+try{const ss=JSON.parse(localStorage.getItem('rp-setup'));if(ss&&ss.names)setup={...setup,...ss,bots:ss.bots||setup.bots};for(const[k,v]of[['names',''],['cars',''],['cols',''],['bots',false]]){setup[k]=setup[k].slice(0,6);while(setup[k].length<6){const D={cars:CARS,cols:COLS}[k];setup[k].push(D?D.map(c=>c[0]).find(c=>!setup[k].includes(c)):v)}}}catch(e){}
 const pref={sound:true,dice:false,lock:5,theme:'light'};try{Object.assign(pref,JSON.parse(localStorage.getItem('rp-pref'))||{})}catch(e){}
 const savePref=()=>{try{localStorage.setItem('rp-pref',JSON.stringify(pref))}catch(e){}};
 const applyTheme=()=>{document.documentElement.classList.toggle('dark',pref.theme==='dark');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=pref.theme==='dark'?'#0e1513':'#dde2da'};applyTheme();
@@ -838,9 +842,9 @@ function snd0(kind,big){if(!pref.sound)return;if(kind==='dice'&&!pref.dice)retur
  else if(kind==='minus'){tone(c,180,t,.25,'sine',.25);tone(c,120,t+.08,.3,'sine',.2)}
  else if(kind==='dice'){[0,.09,.2,.33,.42].forEach((d,i)=>noise(c,t+d,.05,.6-i*.08,1400+Math.random()*1200))}}
 function centerEl(){return $('fx')}
-function floatAt(p,txt,col){const el=centerEl();if(!el||!S)return;const[x,y]=seatXY(S.seat[p]);const f=document.createElement('div');f.className='money-fx';f.textContent=txt;f.style.color=col;
- const off={b:[0,-1],t:[0,1],l:[1,0],r:[-1,0]}[S.seat[p]],d=G.h*.9;f.style.left=(G.L+G.d+x+off[0]*d)+'px';f.style.top=(G.T+G.d+y+off[1]*d)+'px';f.style.setProperty('--r',ANG[S.seat[p]]+'deg');el.appendChild(f);setTimeout(()=>f.remove(),2300)}
-function toast(p,txt,col){if(!S||!G.h)return;floatAt(p,txt,col||'#3c4450');const f=centerEl()&&centerEl().lastChild;if(f){f.classList.add('toast');f.style.top=(parseFloat(f.style.top)+({b:-1,t:1,l:0,r:0}[S.seat[p]])*G.u*.9)+'px';f.style.left=(parseFloat(f.style.left)+({b:0,t:0,l:1,r:-1}[S.seat[p]])*G.u*.9)+'px'}}
+function floatAt(p,txt,col){const el=centerEl();if(!el||!S)return;const[x,y]=seatXY(sk(p));const f=document.createElement('div');f.className='money-fx';f.textContent=txt;f.style.color=col;
+ const off={b:[0,-1],t:[0,1],l:[1,0],r:[-1,0]}[side(p)],d=G.h*.9;f.style.left=(G.L+G.d+x+off[0]*d)+'px';f.style.top=(G.T+G.d+y+off[1]*d)+'px';f.style.setProperty('--r',ANG[side(p)]+'deg');el.appendChild(f);setTimeout(()=>f.remove(),2300)}
+function toast(p,txt,col){if(!S||!G.h)return;floatAt(p,txt,col||'#3c4450');const f=centerEl()&&centerEl().lastChild;if(f){f.classList.add('toast');f.style.top=(parseFloat(f.style.top)+({b:-1,t:1,l:0,r:0}[side(p)])*G.u*.9)+'px';f.style.left=(parseFloat(f.style.left)+({b:0,t:0,l:1,r:-1}[side(p)])*G.u*.9)+'px'}}
 function moneyFx(){if(!S)return;if(!prevCash||prevCash.length!==S.n){prevCash=S.cash.slice();prevPot=S.pot||0;return}
  let plus=0,minus=0;for(let p=0;p<S.n;p++){const d=S.cash[p]-prevCash[p];if(!d)continue;floatAt(p,(d>0?'+':'−')+fmt(Math.abs(d)),d>0?'#2f8a4a':'#c0392b');const c=$('cash'+p);if(c){c.classList.remove('flash-p','flash-m');void c.offsetWidth;c.classList.add(d>0?'flash-p':'flash-m')}if(d>0)plus=Math.max(plus,d);else minus++}
  const dp=(S.pot||0)-prevPot;if(dp){const el=$('pot');if(el){el.classList.remove('flash-p','flash-m');void el.offsetWidth;el.classList.add(dp>0?'flash-m':'flash-p')}}
@@ -923,7 +927,12 @@ function cellHTML(i){const f=F[i],R=rect(i),o=S?S.own[i]:undefined,iw=R.c?G.d:(R
  if(o!==undefined)inner+=`<div class="own" style="--oc:${PC[o]}"></div>`;
  return `<button class="cell${R.c?' corner':''}${f.t==='park'?' park':''}${f.t==='rail'||f.t==='util'?' stn':''}${S&&S.mort[i]?' mort':''}" data-f="${i}" style="left:${R.x}px;top:${R.y}px;width:${R.w}px;height:${R.h}px" aria-label="${esc(plain(f.name))}"><div class="in" style="width:${iw}px;height:${ih}px;transform:translate(-50%,-50%) rotate(${R.r}deg)">${inner}</div></button>`;
 }
-function tokPos(p,i){const R=rect(i),cx=R.x+R.w/2,cy=R.y+R.h/2,tw=G.u*.72,th=tw/2;
+function tokPos6(p,i){if(S.out[p])return 'none';const R=rect(i),D=G.d,tw=G.u*.72,th=tw/2,J=q=>i===10&&!!S.jail[q],hier=[...Array(S.n).keys()].filter(q=>!S.out[q]&&(VP[q]===i||q===p)&&J(q)===J(p)),k=hier.indexOf(p),m=hier.length;let ox,oy,scl;
+ if(R.c){const jx=J(p),b=m<=4?[[-.25,.27],[.25,.27],[-.25,.41],[.25,.41]][k]:[[-.33,.27],[0,.27],[.33,.27],[-.33,.41],[0,.41],[.33,.41]][k];scl=m<=4?.52:.4;ox=b[0]*D;oy=b[1]*D;if(jx){ox=b[0]*D*.7-D*.22;oy=b[1]*D-D*.62;scl=m<=4?.5:.32}}
+ else{const br=(R.r===0||R.r===180?R.w:R.h);if(m===1){ox=0;oy=G.u*.4;scl=1}else if(m===2){ox=[-.2,.2][k]*G.u*1.12;oy=[-.17,.17][k]*G.u*.7+G.u*.24;scl=.8}else{const sp=Math.min(br*.25,G.u*.3);ox=(k%2?1:-1)*sp;oy=G.u*(m<=4?[.06,.46][k>>1]:[-.08,.22,.52][k>>1]);scl=m<=4?.6:.5}}
+ const rad=R.r*Math.PI/180,rx=ox*Math.cos(rad)-oy*Math.sin(rad),ry=ox*Math.sin(rad)+oy*Math.cos(rad);
+ return `translate(${R.x+R.w/2+rx-tw/2}px,${R.y+R.h/2+ry-th/2}px) rotate(${R.r}deg) scale(${scl})`}
+function tokPos(p,i){if(S.n>4)return tokPos6(p,i);const R=rect(i),cx=R.x+R.w/2,cy=R.y+R.h/2,tw=G.u*.72,th=tw/2;
  const n=S.n,k=p;const off=[[-.2,-.17],[.2,.17],[.2,-.17],[-.2,.17]][k];const sc=R.c?1.2:1;
  const rot=R.r;const rad=rot*Math.PI/180;
  const solo=!R.c&&!VP.some((v,q)=>q!==p&&!S.out[q]&&v===i);const voll=!R.c&&VP.filter((v,q)=>!S.out[q]&&v===i).length>2;let ox=solo?0:off[0]*G.u*1.12,oy=solo?G.u*.16:off[1]*G.u*(voll?.6:.7)+G.u*.24;
@@ -935,26 +944,26 @@ function tokPos(p,i){const R=rect(i),cx=R.x+R.w/2,cy=R.y+R.h/2,tw=G.u*.72,th=tw/
 function placeTokens(){if(!S)return;for(let p=0;p<S.n;p++){const t=$('tok'+p);if(t){t.style.transform=tokPos(p,VP[p]);t.style.display=S.out[p]?'none':'';t.classList.toggle('jailed',!!S.jail[p]&&VP[p]===10)}}}
 
 /* ---------- Darstellung ---------- */
-function seatXY(s){const{cw,ch,h,gap}=G;return{b:[cw/2,ch-h/2-gap],t:[cw/2,h/2+gap],l:[h/2+gap,ch/2],r:[cw-h/2-gap,ch/2]}[s]}
-function cardLen(s){const{cw,ch,h,gap}=G;return (s==='b'||s==='t'?cw:ch)-2*h-2*gap}
+function seatXY(s){const{cw,ch,h,gap}=G;if(s[1]){const[x,y]=seatXY(s[0]),o=(s[1]==='+'?1:-1)*(cardLen(s)+gap)/2;return s[0]==='b'||s[0]==='t'?[x+o,y]:[x,y+o]}return{b:[cw/2,ch-h/2-gap],t:[cw/2,h/2+gap],l:[h/2+gap,ch/2],r:[cw-h/2-gap,ch/2]}[s]}
+function cardLen(s){const{cw,ch,h,gap}=G;if(s[1])return(cardLen(s[0])-gap)/2;return (s==='b'||s==='t'?cw:ch)-2*h-2*gap}
 const KURZ={1:'Orff-Str.',3:'Hasbach',6:'Rambrück.',5:'Bhf. Rösr.',11:'Sülzt.-Pl.',14:'Steph.hd.',15:'Halt Hoffn.',16:'Kammerbr.',18:'Eulenbr.',19:'Scharrenb.',24:'Königsf.',25:'Stümpen',27:'Hoffn.thal',28:'Parksauna',32:'Kleineich.',34:'Wasserw.',35:'A3',37:'Lügh.',39:'Menzl.'};
 function chips(p){const ids=Object.keys(S.own).map(Number).filter(i=>S.own[i]===p).sort((x,y)=>x-y);
  if(!ids.length)return '<div class="deeds"><em>Noch keine Straßen</em></div>';
- const perRow=Math.max(1,Math.floor((cardLen(S.seat[p])-G.u*.3)/(cardLen(S.seat[p])<G.u*7.5?G.u*.67:G.u*.85))),big=ids.length<=perRow*(cardLen(S.seat[p])<G.u*7.5?1:2);
+ const perRow=Math.max(1,Math.floor((cardLen(sk(p))-G.u*.3)/(cardLen(sk(p))<G.u*7.5?G.u*.67:G.u*.85))),big=ids.length<=perRow*(cardLen(sk(p))<G.u*7.5?1:2);
  if(!big)return `<div class="deeds tiny">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8';return `<span class="tq${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}">${h?(h===5?'M':h):''}</span>`}).join('')}</div>`;
  return `<div class="deeds">${ids.map(i=>{const f=F[i],h=hsOf(i),col=f.t==='st'?GC[f.g]:'#b9c0c8',nm=KURZ[i]||plain(f.name).replace(/^(Halt |Bahnhof |Schloss |Haus |Rösrath-)/,'');return `<span class="mc${S.mort[i]?' mo':''}" style="--g:${col}" title="${esc(plain(f.name))}"><i></i>${esc(nm)}${h?`<b>${h===5?'MFH':'<u></u>'.repeat(h)}</b>`:''}</span>`}).join('')}</div>`}
 function chipsOld(p){return `<div class="chips">${[1,2,3,4,5,6,7,8].map(g=>`<span>${grp(g).map(i=>`<i style="${S.own[i]===p?'background:'+GC[g]:''}"></i>`).join('')}</span>`).join('')}<span>${RAILS.map(i=>`<i style="${S.own[i]===p?'background:#d8dee8':''}"></i>`).join('')}</span></div>`}
-function pcard(p){const[x,y]=seatXY(S.seat[p]),on=p===active()&&S.phase!=='over';
+function pcard(p){const[x,y]=seatXY(sk(p)),on=p===active()&&S.phase!=='over';
  const tags=[];if(S.jail[p])tags.push('<b>in der Wache</b>');if(S.free[p])tags.push(`Freifahrtschein ×${S.free[p]}`);if(S.out[p])tags.push('<b>pleite</b>');
  const debt=S.debts.filter(d=>d.p===p).reduce((a,d)=>a+d.amt,0);if(debt)tags.push(`<b>Schulden ${fmt(debt)}</b>`);
- const narrow=cardLen(S.seat[p])<G.u*7.5;
- return `<div class="pc ${on?'on':''} ${S.out[p]?'out':''} ${S.phase==='auction'?'auc':''} ${narrow?'narrow':''}" data-a="dash" data-p="${p}" role="button" style="--c:${PC[p]};width:${cardLen(S.seat[p])}px;height:${G.h}px;transform:translate(${x-cardLen(S.seat[p])/2}px,${y-G.h/2}px) rotate(${ANG[S.seat[p]]}deg)">
+ const narrow=cardLen(sk(p))<G.u*7.5;
+ return `<div class="pc ${on?'on':''} ${S.out[p]?'out':''} ${S.phase==='auction'?'auc':''} ${narrow?'narrow':''}" data-a="dash" data-p="${p}" role="button" style="--c:${PC[p]};width:${cardLen(sk(p))}px;height:${G.h}px;transform:translate(${x-cardLen(sk(p))/2}px,${y-G.h/2}px) rotate(${ANG[side(p)]}deg)">
  <div class="r1">${forgB(p)}<div class="car">${car(S.cars[p],PC[p])}</div><div class="n">${nm(p)}${S.bot&&S.bot[p]?' <small class="botb">Computer</small>':''}</div><div class="tags">${tags.join(' · ')}</div><div class="cash" id="cash${p}">${fmt(S.cash[p])}<small>Übersicht ›</small></div>${S.out[p]?'':S.phase==='auction'?aucBtns(p):`<button class="claim" data-a="claim" data-p="${p}" ${S.jail[p]?'disabled':''}>${S.jail[p]?'In der Wache':'Miete kassieren'}</button>`}</div>${chips(p)}</div>`}
 function aucBtns(p){const a=S.auc;if(!a.in.includes(p))return '<div class="ab"><span>ausgestiegen</span></div>';if(a.lead===p)return '<div class="ab"><span>Höchstgebot!</span></div>';
  if(S.bot&&S.bot[p])return '<div class="ab"><span>überlegt …</span></div>';
  if(a.lead<0){const m=a.min||minBid(a.i);return `<div class="ab"><button data-a="bid" data-p="${p}" data-v="0" ${m>S.cash[p]?'disabled':''}>${fmt(m)} bieten</button><button class="lv" data-a="leave" data-p="${p}">Raus</button></div>`}
  return `<div class="ab">${[10,50,100].map(v=>`<button data-a="bid" data-p="${p}" data-v="${v}" ${a.bid+v>S.cash[p]?'disabled':''}>+${v}</button>`).join('')}<button class="lv" data-a="leave" data-p="${p}">Raus</button></div>`}
-function rot(p){return S.flat?ANG[S.seat[p]]:0}
+function rot(p){return S.flat?ANG[side(p)]:0}
 
 function rollBtn(lab,dis){const l=locked(),rest=Math.max(0,lockUntil-Date.now());return `<button class="b rb" data-a="roll" ${dis||l?'disabled':''}>${l?`<i style="animation-duration:${rest}ms"></i>`:''}<span>${lab}</span></button>`}
 function actHTML(){const p=active(),c=PC[p],ph=S.phase,f=S.buyI!=null?F[S.buyI]:null;
@@ -1030,13 +1039,14 @@ function showDash(p){const{w,liq}=worth(p),n=Object.values(S.own).filter(o=>o===
  <h3>Deine Farbgruppen</h3>${groups}${ru}
  <h3>Vergleich</h3><table class="cmp"><tr><td></td><td>Bargeld</td><td>Vermögen</td><td>Grundst.</td></tr>${rank.map(r=>`<tr><td style="color:${PC[r.q]};font-weight:800">${nm(r.q)}</td><td>${fmt(S.cash[r.q])}</td><td>${fmt(r.w)}</td><td>${Object.values(S.own).filter(o=>o===r.q).length}</td></tr>`).join('')}</table>
  <div class="row foot" style="justify-content:flex-end"><button class="b w" data-a="close" style="--c:#fff">Schließen</button></div>`,rot(p))}
+function platz(i,n){const hoch=innerHeight>innerWidth,k=seatPos(SEATS[n][i],n,hoch),a={b:'unten',l:'links',t:'oben',r:'rechts'}[k[0]];return k[1]?a+' '+(hoch?(k[1]==='+'?'unten':'oben'):(k[1]==='+'?'rechts':'links')):a}
 function showStart(){screen='start';const s=setup,saved=load();
  const used=s.cars.slice(0,s.n);
  showOv(`<div style="display:flex;justify-content:center;margin-bottom:6px"><div class="st-logo" style="background:#b5603f;border:4px solid #fbf3e4;outline:3px solid #b5603f;border-radius:14px;padding:6px;box-shadow:0 8px 18px #0003"><div style="border:3px solid #fbf3e4;border-radius:9px;padding:10px 30px 8px;text-align:center"><h2 style="margin:0;font-size:44px;line-height:1;color:#fbf3e4;font-weight:800">Rösropoly</h2><div style="color:#fbf3e4;font-weight:800;letter-spacing:.08em;font-size:15px;margin-top:4px">Rösrath Edition</div></div></div></div><p>Kauft Rösrath Stück für Stück – von der Carl-Orff-Straße bis Menzlingen. Wer zuletzt nicht pleite ist, gewinnt.</p>
  <p id="gcount" class="gcount"></p>
  ${saved&&saved.phase!=='over'?`<div class="row" style="margin-top:12px"><button class="b w" data-a="resume" style="--c:#fff">Gespeichertes Spiel fortsetzen</button></div>`:''}
- <h3>Wie viele spielen mit?</h3><div class="row seg">${[2,3,4].map(n=>`<button class="${s.n===n?'on':''}" data-a="n" data-n="${n}">${n}</button>`).join('')}</div>
- ${[...Array(s.n).keys()].map(i=>`<div class="pl" style="--c:${s.cols[i]}"><div class="row" style="justify-content:space-between"><b style="color:${s.cols[i]}">Platz ${{b:'unten',l:'links',t:'oben',r:'rechts'}[SEATS[s.n][i]]}</b><div class="seg mini2"><button class="${s.bots[i]?'':'on'}" data-a="kind" data-p="${i}" data-k="0">Mensch</button><button class="${s.bots[i]?'on':''}" data-a="kind" data-p="${i}" data-k="1">Computer</button></div></div>
+ <h3>Wie viele spielen mit?</h3><div class="row seg">${[2,3,4,5,6].map(n=>`<button class="${s.n===n?'on':''}" data-a="n" data-n="${n}">${n}</button>`).join('')}</div>
+ ${[...Array(s.n).keys()].map(i=>`<div class="pl" style="--c:${s.cols[i]}"><div class="row" style="justify-content:space-between"><b style="color:${s.cols[i]}">Platz ${platz(i,s.n)}</b><div class="seg mini2"><button class="${s.bots[i]?'':'on'}" data-a="kind" data-p="${i}" data-k="0">Mensch</button><button class="${s.bots[i]?'on':''}" data-a="kind" data-p="${i}" data-k="1">Computer</button></div></div>
   <label class="nl">Name<input data-name="${i}" maxlength="14" placeholder="${s.bots[i]?'Computer '+(i+1):'Spieler '+(i+1)}" value="${esc(s.names[i])}" autocomplete="off"></label>
   <div class="cols">${COLS.map(([c,l])=>`<button class="${s.cols[i]===c?'on':''}" style="background:${c}" data-a="col" data-p="${i}" data-c="${c}" aria-label="${l}" ${s.cols.slice(0,s.n).includes(c)&&s.cols[i]!==c?'disabled':''}></button>`).join('')}</div><div class="cars">${CARS.map(([k,l])=>`<button class="${s.cars[i]===k?'on':''}" data-a="car" data-p="${i}" data-c="${k}" ${used.includes(k)&&s.cars[i]!==k?'disabled':''}>${car(k,s.cols[i])}${l}</button>`).join('')}</div></div>`).join('')}
  <label class="chk"><input type="checkbox" data-a="flat" ${s.flat?'checked':''}> iPad liegt flach zwischen uns (Anzeige dreht sich zum Spieler)</label>
